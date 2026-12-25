@@ -17,7 +17,7 @@ Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification o
 | Victron SmartShunt | To add | VE.Direct |
 | Victron Orion XS 12/12-50A | To add | VE.Direct; hardware remote on/off terminals |
 | External Anderson inlet | To add | Vehicle charging source; shares the Orion input |
-| SmartShunt temperature sensor (ASS000100000) | To add; order not confirmed | Through the SmartShunt |
+| SmartShunt temperature sensor (ASS000100000) | To add; ordered with the SmartShunt | Through the SmartShunt |
 | Battery heater, 120 VAC, with thermal cutoff | To add, phase 3 | Relay output |
 | External relays: interlock, charger, heater | To add, phase 3 | Relay outputs |
 | VE.Direct isolators, isolated AC sensing | To add | Digital inputs and UARTs |

@@ -119,8 +119,8 @@ Details: [CONTROL.md](CONTROL.md).
 | Phase | Scope | Exit criterion |
 |---|---|---|
 | 0. Survey | Identify models, document as-built wiring and the manual procedure, log trailer temperature and modem draw | Survey items in [DECISIONS.md](DECISIONS.md) closed |
-| 1. Bench | VE.Direct library extension; test SmartShunt, Orion, SRNE; set the Orion's stored limits; relay behavior on reset | 7 days of valid data from all three devices; Orion holds its stored limit on a bench supply |
-| 2. Install and monitor | One installation: SmartShunt, Orion XS (replaces the Renogy charger), Anderson inlet, StamPLC; cloud and alerts | 30 days in service, including a deliberate LTE outage; shore and vehicle charging verified within current and temperature limits |
+| 1. Bench | VE.Direct library extension; test SmartShunt with temperature sensor, Orion, SRNE; set the Orion's stored limits; relay behavior on reset | 7 days of valid data from all three devices; Orion holds its stored limit on a bench supply |
+| 2. Install and monitor | One installation: SmartShunt with temperature sensor, Orion XS (replaces the Renogy charger), Anderson inlet, StamPLC; cloud and alerts | 30 days in service, including a deliberate LTE outage; shore and vehicle charging verified within current and temperature limits |
 | 3. Limited control | Charger relay, vehicle inhibit, inverter remote, interlock, bypass, modem power cycle, heater, storage reserve | Interlock passes with forced bad commands; manual procedure works with the controller unpowered |
 | 4. Automation | Mode-based rules, event reports, over-the-air update | One full SEM event with correct advisories and no unplanned shutdown |
 
