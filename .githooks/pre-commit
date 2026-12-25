@@ -1,0 +1,8 @@
+#!/bin/sh
+# Fails closed: if Python is missing, the commit is blocked.
+root=$(git rev-parse --show-toplevel) || exit 1
+for py in python3 python; do
+  "$py" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null && exec "$py" "$root/scripts/secret_guard.py" staged
+done
+echo "SECRET GUARD: Python 3.9+ not found; commit blocked." >&2
+exit 1
