@@ -40,12 +40,16 @@ This repo uses a plan -> orchestrate -> slice -> integrate workflow.
 
 ### Project commands
 
-All agents use these exact commands. No firmware or cloud code exists yet; update this section when a toolchain is chosen.
+All agents use these exact commands. Telemetry and simulator code is Python 3.9+. Third-party packages are allowed when pinned in `requirements.txt`. No firmware or cloud toolchain is chosen yet; update this section when one is.
 
 - Targeted tests: `python3 -m unittest tests.test_<name>`
 - Full suite: `python3 -m unittest discover tests`
 - Lint and types: none configured
-- Source-to-test mapping: `scripts/<name>.py` -> `tests/test_<name>.py`
+- Source-to-test mapping:
+  - `scripts/<name>.py` -> `tests/test_<name>.py`
+  - `telemetry/<name>.py` -> `tests/test_telemetry_<name>.py`
+  - `sim/<name>.py` -> `tests/test_sim_<name>.py`
+  - `sim/scenarios/*.json` -> `tests/test_sim_scn_*.py`
 
 ### Testing policy (all agents)
 

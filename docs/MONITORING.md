@@ -15,7 +15,7 @@ Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification o
 | Outage buffering | Yes | Removes duplicates |
 | Offline detection | No | Yes |
 | Alert delivery and acknowledgement | Raises | Delivers |
-| History, trends, event reports | About 2 weeks | Long term |
+| History, trends, event reports | Last hour in RAM; about 11 days of outage buffer | Long term |
 
 ## 2. Data sources
 
@@ -78,12 +78,12 @@ Sample every second locally. Publish one-minute records with average, minimum, a
 | Someone is watching the dashboard | 5 s, stopping 10 min after the last viewer request |
 | Alarm or state change | Immediately |
 
-At 600 bytes per message, 60 s reporting uses about 26 MB/month. One hour of live viewing adds about 0.4 MB. Protocol overhead is extra.
+Messages are readable JSON (decided 2026-12-25): about 1.0 KB per one-minute record and 1.4 KB per status message, which is sent every 5 minutes and on every change. Normal reporting uses about 66 MB/month including protocol overhead [A]. One hour of live viewing adds about 0.35 MB. The data plan is multi-GB, so this is accepted. Format: [TELEMETRY_PLAN.md](TELEMETRY_PLAN.md).
 
 ## 6. Outage handling
 
 - Keep the last hour in RAM.
-- During an outage, write compact one-minute records to internal flash. At 64 bytes each, one day is about 92 KB; roughly 1.5 MB holds about 2 weeks [A].
+- During an outage, write compact one-minute records to internal flash. At 96 bytes each (decided 2026-12-25), one day is about 138 KB; 1.5 MB holds about 11 days, or about 56 days in storage mode, where records are 5 minutes apart [A]. Alarm and state-change events are buffered the same way.
 - Overwrite the oldest record when full.
 - After reconnecting, send current status first, then backfill slowly.
 - Each record has a UTC time, boot number, and sequence number. The cloud uses these to discard duplicates.
@@ -140,7 +140,7 @@ A final status message is sent at 10% SOC [P], because the modem runs from the s
 | Trust | Private certificate authority; server and device both present certificates | The broker port is public, so it refuses any client without a certificate |
 | Device login | Unique credential in device storage, entered locally | Nothing secret in this public repository or firmware image |
 | Permissions | Device writes its own topics only | Limits damage if the credential leaks |
-| Inbound messages | Live-view request and alarm thresholds only | No power control in phase 2 |
+| Inbound messages | Live-view request, alarm thresholds, and operating mode (decided 2026-12-25) | No power control in phase 2. The mode changes reporting and alarms only |
 
 The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on the device. Payloads carry a schema version so firmware and cloud can be updated separately.
 
@@ -167,7 +167,7 @@ The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on th
 
 ## 9. Local interface
 
-- **StamPLC screen:** SOC, runtime, load, charge sources, alarms, link status. Buttons change pages and silence the buzzer.
+- **StamPLC screen:** SOC, runtime, load, charge sources, alarms, link status. Buttons change pages, select the operating mode, and silence the buzzer.
 - **Local web page (decided):** small, read-only status page on the trailer WiFi. It keeps monitoring usable from a phone when LTE or the cloud is down. Cloudflare login does not apply here; anyone on the trailer WiFi can view it, so it shows power status only.
 
 ## 10. Cloud
