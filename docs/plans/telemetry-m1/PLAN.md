@@ -1,6 +1,6 @@
 # PLAN: telemetry format and trailer simulator (M1)
 
-Status: draft, revision 3 (plain JSON, ready for a Blues Notecard). Not approved. Do not dispatch any slice until the owner has answered decisions D2 to D13 in the design. D1 (JSON) is decided.
+Status: revision 4. The owner answered decisions D1 to D13 on 2026-12-25 (DESIGN section 14). Not started: do not dispatch any slice until the owner asks for the build.
 
 - Design: [docs/TELEMETRY_PLAN.md](../../TELEMETRY_PLAN.md), called DESIGN below. Section numbers refer to it.
 - Integration branch: `claude/beautiful-clarke-owyzve`. Base: `main`.
@@ -10,7 +10,7 @@ Status: draft, revision 3 (plain JSON, ready for a Blues Notecard). Not approved
 ## Rules for every slice
 
 1. Read CLAUDE.md, your slice, and the DESIGN sections your slice names. Nothing else.
-2. Python 3.9+, standard library only. No floating point in `telemetry/` or `sim/`. No wall-clock calls except in `sim/runner.py` pacing and `sim/mqtt_sink.py`.
+2. Python 3.9+. Third-party packages are allowed when pinned in `requirements.txt`; a slice may add one only if its Files line lists `requirements.txt`. Tests use `unittest`. No floating point in `telemetry/` or `sim/`. No wall-clock calls except in `sim/runner.py` pacing and `sim/mqtt_sink.py`.
 3. This repository is public. Use invented values only. No hostnames, addresses, serial numbers, locations, or credentials. Broker settings come from environment variables.
 4. The secret guard flags lines that pair a name containing `key`, `token`, `secret`, `pass`, `pwd`, or `credential` with a quoted value. Do not use such names in JSON or Python. If the guard blocks a commit, stop and report. Never mark a line as allowed.
 5. Tests: `python3 -m unittest tests.<name> 2>&1 | tail -n 40`, once, after the final change.
@@ -45,14 +45,14 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: `tests/test_telemetry_registry.py`
 - Acceptance:
   - `python3 -m unittest tests.test_telemetry_registry` -> OK
-  - `python3 -c "from telemetry import registry as r; g=r.load(); print(r.check(g), len(g.fields), len(g.alarms))"` -> `[] 43 19`
+  - `python3 -c "from telemetry import registry as r; g=r.load(); print(r.check(g), len(g.fields), len(g.alarms), len(g.topics))"` -> `[] 43 19 10`
   - Tests prove: no name is used twice; every name ends in a unit suffix listed in DESIGN section 4 or is a state, code, or bit field; every alarm default lies inside its accepted range; every alarm source is a field; every backfill field is also a minute field; no field named for the SRNE's SOC exists; no top-level message name, group name, or event name is in `reserved_names`; every Notefile name is the message name plus `.qo` or `.qi`, and there are at most 25.
 - Out of scope: message building, any file outside the list.
 
-## S2. Project commands and layout
+## S2. Project layout
 
-- Goal: Record the toolchain choice so every agent uses the same commands.
-- Files: `CLAUDE.md` (section "Project commands" only), `README.md` (document table), `.gitignore`
+- Goal: Link the plan from the README, ignore simulator output, and create the pinned package list.
+- Files: `README.md` (document table), `.gitignore`, `requirements.txt`
 - Interfaces: none
 - Depends on: none
 - Wave: 1
@@ -61,12 +61,12 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Test targets: none
 - Contract tests: none
 - Acceptance:
-  - `grep -c "tests/test_telemetry_<name>.py" CLAUDE.md` -> 1, and `grep -c "tests/test_sim_<name>.py" CLAUDE.md` -> 1
+  - `grep -c "^paho-mqtt" requirements.txt` -> 1
   - `grep -c "TELEMETRY_PLAN.md" README.md` -> 1
   - `grep -cx "out/" .gitignore` -> 1
   - `python3 scripts/secret_guard.py all` -> exit 0
-- Content: add the mappings `telemetry/<name>.py -> tests/test_telemetry_<name>.py`, `sim/<name>.py -> tests/test_sim_<name>.py`, `sim/scenarios/*.json -> tests/test_sim_scn_*.py`. State that the toolchain is Python 3.9+, standard library only. Keep every other line of CLAUDE.md unchanged.
-- Out of scope: any other CLAUDE.md section, hooks, code.
+- Content: `requirements.txt` holds one line, `paho-mqtt>=2.0,<3`, with a comment that it is needed only for `--sink mqtt`. README gains rows for TELEMETRY_PLAN.md and the plan folder. `.gitignore` gains `out/`.
+- Out of scope: CLAUDE.md (already updated), hooks, code.
 
 ## S3. Plant model
 
@@ -96,7 +96,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Files: `telemetry/messages.py`, `telemetry/vectors/*.json` (one per example in section 12), `tests/test_telemetry_messages.py`
 - Interfaces:
   - Consumes: `registry.load()`.
-  - Exposes: `KINDS = ("minute","status","live","event","config","backfill_minute","backfill_event","in_live","in_thresholds")`, each also the value of `message`; `build(kind, record: dict) -> str` (JSON text, no whitespace, names in the order of DESIGN section 12, fixed decimals written from integers); `parse(kind, text: str) -> dict` (record form; unknown names collected under `"_unknown"`, never an error); `check(kind, record) -> list[str]`; `topic(label, kind) -> str`; `reduce(record) -> dict` (a `minute` record cut to the backfill field set, with `battery_temp_c` and `enclosure_temp_c` rounded to whole degrees and `battery_a` values limited to +/-32767); `LIMIT = 2048`.
+  - Exposes: `KINDS = ("minute","status","live","event","config","backfill_minute","backfill_event","in_live","in_thresholds","in_mode")`, each also the value of `message`; `build(kind, record: dict) -> str` (JSON text, no whitespace, names in the order of DESIGN section 12, fixed decimals written from integers); `parse(kind, text: str) -> dict` (record form; unknown names collected under `"_unknown"`, never an error); `check(kind, record) -> list[str]`; `topic(label, kind) -> str`; `reduce(record) -> dict` (a `minute` record cut to the backfill field set, with `battery_temp_c` and `enclosure_temp_c` rounded to whole degrees and `battery_a` values limited to +/-32767); `LIMIT = 2048`.
   - `build` raises `ValueError` if a value is `None` without a `not_valid` entry, or has a `not_valid` entry of state `never` and is not `None`.
   - Golden file: `{"kind": ..., "record": {...}, "text": "..."}`.
 - Depends on: S1
@@ -107,7 +107,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: `tests/test_telemetry_messages.py`
 - Acceptance:
   - `python3 -m unittest tests.test_telemetry_messages` -> OK
-  - Tests prove: each golden record builds to its `text` and parses back to its `record`; text lengths are 1004 (`minute`), 1411 (`status`), 355 (`live`), 217 (`event`), 854 (`config`), 815 (`backfill_minute`), 105 (`in_live`), 182 (`in_thresholds`); every text is valid for `json.loads`; a message with an added unknown name parses to the same known content; an unavailable `soc_pct` builds as `null` and never as `0`; a valid 0 and a `false` are written, not omitted; no built text contains `[`; `build` refuses a record whose `message` is not its kind; `parse` returns `None`, not 0, for a missing value; `13012` with 3 decimals builds as `13.012` and `-5` with 2 decimals as `-0.05`; `check` rejects each field one step outside its range; no golden text exceeds `LIMIT`.
+  - Tests prove: each golden record builds to its `text` and parses back to its `record`; text lengths are 1004 (`minute`), 1411 (`status`), 355 (`live`), 217 (`event`), 854 (`config`), 861 (`backfill_minute`), 105 (`in_live`), 182 (`in_thresholds`), 122 (`in_mode`); every text is valid for `json.loads`; a message with an added unknown name parses to the same known content; an unavailable `soc_pct` builds as `null` and never as `0`; a valid 0 and a `false` are written, not omitted; no built text contains `[`; `build` refuses a record whose `message` is not its kind; `parse` returns `None`, not 0, for a missing value; `13012` with 3 decimals builds as `13.012` and `-5` with 2 decimals as `-0.05`; `check` rejects each field one step outside its range; no golden text exceeds `LIMIT`.
 - Out of scope: MQTT, the binary outage record (firmware, M4).
 
 ## S5. Device fronts
@@ -175,7 +175,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
   - Consumes: `devices.Bank.sample`, `registry.load()`.
   - Exposes: `twin.Twin(reg, nvs: dict, rtc_valid: bool)`; `nvs` is the stored state that survives a restart (boot counter, counter ID, energy totals, thresholds, mode).
   - `twin.tick(now_ms, samples, inputs: dict, link_age: dict) -> list[Out]`, called once per second; `Out(kind, record)` with `kind` in `"minute"`, `"status"`, `"live"`, `"event"`.
-  - `twin.set_mode(name)`, `twin.set_clock(utc_s, source)`, `twin.request_live(now_ms)`, `twin.request_status(reason)`, `twin.snapshot() -> dict` (field name to scaled integer or `None`), `twin.alarm_hook`: a callable `(now_s, snapshot, mode, device_states) -> list[dict]` set by the runner, default returns `[]`; `twin.active_alarms`: a callable returning the active alarms, set by the runner.
+  - `twin.set_mode(name, source="local", request=None) -> str` (a result word from DESIGN section 7; `bypass` from `remote` gives `not_allowed`; a refusal queues a `request_rejected` event), `twin.set_clock(utc_s, source)`, `twin.request_live(now_ms)`, `twin.request_status(reason)`, `twin.snapshot() -> dict` (field name to scaled integer or `None`), `twin.alarm_hook`: a callable `(now_s, snapshot, mode, device_states) -> list[dict]` set by the runner, default returns `[]`; `twin.active_alarms`: a callable returning the active alarms, set by the runner.
   - Rules: DESIGN section 5 (schedule), section 6 (header, `not_valid` including `stale`, device states, clock), section 7 (`minute`, `status`, `live` content; events `mode_changed`, `device_changed`, `input_changed`, `boot`, `clock_set`, `final_status`). Window length 60 s, or 300 s in storage; a mode change closes the window early. Energy totals are written to `nvs` every 600 s and at a clean stop.
 - Depends on: S1, S5 (record form as stated above)
 - Wave: 3
@@ -185,7 +185,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: `tests/test_sim_twin.py`
 - Acceptance:
   - `python3 -m unittest tests.test_sim_twin` -> OK
-  - Tests prove: for a scripted 60 s input, `avg`, `min`, `max`, and `coverage_pct` in `minute` are the hand-computed values; a value older than its stale limit is `None` with state `stale` in `status`; `load_a` is `None` when the Orion is lost and uses 0 A when it is not installed; a new `Twin` on the same `nvs` has `boot` plus 1, `seq` from 1, and totals not below the stored ones; before `set_clock`, `time` is `None` and `time_uncertain` is true; `status` follows a mode change within 5 s.
+  - Tests prove: for a scripted 60 s input, `avg`, `min`, `max`, and `coverage_pct` in `minute` are the hand-computed values; a value older than its stale limit is `None` with state `stale` in `status`; `load_a` is `None` when the Orion is lost and uses 0 A when it is not installed; a new `Twin` on the same `nvs` has `boot` plus 1, `seq` from 1, and totals not below the stored ones; before `set_clock`, `time` is `None` and `time_uncertain` is true; `status` follows a mode change within 5 s; a remote mode request gives a `mode_changed` event with `source` `remote` and its `request`, and a remote request for `bypass` gives `request_rejected` and no change.
 - Out of scope: alarm rules (S6), link state, buffering, JSON text.
 
 ## S9. Link, outage buffer, and backfill
@@ -194,7 +194,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Files: `sim/link.py`, `tests/test_sim_link.py`
 - Interfaces:
   - Consumes: `messages.build`, `messages.parse`, `messages.reduce`, `messages.topic`, `registry.load()`.
-  - Exposes: `link.Link(reg, label, buffer_records=19584, live_limit_s=30, backfill_gap_s=1)`; `link.offer(now_s, kind, record)`; `link.set_up(now_s, up: bool)`; `link.poll(now_s) -> list[Frame]`; `Frame(topic, text, qos, retain)`; `link.inject_duplicate(count)`; `link.deliver(topic, text) -> (kind, record) or None` for inbound messages; `link.stats() -> dict` (`waiting`, `lost`).
+  - Exposes: `link.Link(reg, label, buffer_records=16128, live_limit_s=30, backfill_gap_s=1)`; `link.offer(now_s, kind, record)`; `link.set_up(now_s, up: bool)`; `link.poll(now_s) -> list[Frame]`; `Frame(topic, text, qos, retain)`; `link.inject_duplicate(count)`; `link.deliver(topic, text) -> (kind, record) or None` for inbound messages; `link.stats() -> dict` (`waiting`, `lost`).
   - Rules: DESIGN sections 5 and 6. While down, `minute` records are reduced and buffered with `event` records; `status` and `live` are dropped. When the buffer is full the oldest record is dropped and one `buffer_overflow` event is queued. On connect: the next `status` first (the owner calls `Twin.request_status("connect")`), then `config`, then live traffic, with one backfill message no more often than `backfill_gap_s`, oldest first. A record older than `live_limit_s` is buffered even if the link is up. `live` is QoS 0; `status` and `config` are retained.
 - Depends on: S4
 - Wave: 3
@@ -204,7 +204,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: `tests/test_sim_link.py`
 - Acceptance:
   - `python3 -m unittest tests.test_sim_link` -> OK
-  - Tests prove: no frame is produced while down; the first frames after a reconnect are `status` then `config`; every record offered while down comes back exactly once on a backfill topic, oldest first, and none on `minute` or `event`; a backfilled minute record holds only the backfill field set; with a buffer of 10 and 15 records, the oldest 5 are lost and the `buffer_overflow` event reports 5; injected duplicates have equal text; an inbound message on an unknown topic returns `None`.
+  - Tests prove: no frame is produced while down; the first frames after a reconnect are `status` then `config`; every record offered while down comes back exactly once on a backfill topic, oldest first, and none on `minute` or `event`; a backfilled minute record holds only the backfill field set; with a buffer of 10 and 15 records, the oldest 5 are lost and the `buffer_overflow` event reports 5; injected duplicates have equal text; each of the three inbound messages is returned with its kind; an expired one is returned with result `expired`; an inbound message on an unknown topic returns `None`.
 - Out of scope: real MQTT (S11), TLS, cloud-side duplicate removal, binary packing.
 
 ## S10. Scenario runner and file sink
@@ -213,7 +213,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Files: `sim/scenario.py`, `sim/runner.py`, `sim/sinks.py`, `sim/__main__.py`, `sim/scenarios/smoke.json`, `tests/test_sim_runner.py`
 - Interfaces:
   - Consumes: S3, S5, S6, S8, S9.
-  - Scenario file: `{"name", "seed", "start_utc", "duration_s", "config": {...}, "actions": [{"at": seconds, "do": name, ...}], "expect": [...]}`. Actions: `mode`, `shore`, `supply_switch`, `inverter`, `vehicle`, `solar_connected`, `ac_load`, `dc_load`, `ambient`, `cloud`, `link`, `restart` (with `rtc_valid`), `clock` (`sync` or `unset`), `device` (`lost`, `restore`), `shunt_synced`, `packs_online`, `live_request`, `thresholds`, `duplicate`.
+  - Scenario file: `{"name", "seed", "start_utc", "duration_s", "config": {...}, "actions": [{"at": seconds, "do": name, ...}], "expect": [...]}`. Actions: `mode` (local), `mode_request` (remote), `shore`, `supply_switch`, `inverter`, `vehicle`, `solar_connected`, `ac_load`, `dc_load`, `ambient`, `cloud`, `link`, `restart` (with `rtc_valid`), `clock` (`sync` or `unset`), `device` (`lost`, `restore`), `shunt_synced`, `packs_online`, `live_request`, `thresholds`, `duplicate`.
   - Exposes: `scenario.load(name_or_path) -> Scenario`; `runner.run(scn, sink, seed=None, speed="max", emit="messages", start=None) -> Summary` (`frames`, `bytes`, counts by topic, `max_bytes`); `sinks.Sink` protocol: `publish(sim_t, topic, text, qos, retain)`, `sample(sim_t, samples)`, `poll() -> list[(topic, text)]`, `close()`; `sinks.MemorySink`; `sinks.FileSink(path)` writing one JSON object per line: `{"t", "topic", "qos", "retain", "message"}`; `python3 -m sim list`; `python3 -m sim run <scenario> [--seed N] [--speed max|N] [--start ISO|now] [--sink file:PATH|stdout|mqtt] [--emit messages|samples|both]`.
   - `--sink mqtt` imports `sim.mqtt_sink.MqttSink` only when chosen.
 - Depends on: S3, S5, S6, S8, S9
@@ -261,7 +261,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: none
 - Acceptance:
   - `python3 -m unittest tests.test_sim_scn_power` -> OK
-  - Tests prove: `normal_day` gives 1,440 `minute` and 288 interval `status`, no alarm events, and no message over 2,048 bytes; `event_load` raises `battery_low` once and the lowest `battery_a` minimum is within 5% of the scripted peak; `storage_topup` has `window_s` 300 on every `minute`, a `status` within 5 s of charge start and stop, and totals that never decrease; `shore_loss` raises `shore_lost` between 60 and 70 s after AC loss in storage and never in event mode.
+  - Tests prove: `normal_day` gives 1,440 `minute` and 288 interval `status`, no alarm events, and no message over 2,048 bytes; `event_load` raises `battery_low` once and the lowest `battery_a` minimum is within 5% of the scripted peak; `storage_topup` enters storage by a `mode_request` and shows `mode_changed` with `source` `remote`, has `window_s` 300 on every `minute` after that, a `status` within 5 s of charge start and stop, and totals that never decrease; `shore_loss` raises `shore_lost` between 60 and 70 s after AC loss in storage and never in event mode.
 - Out of scope: changes to `sim/*.py`. If a check cannot pass without one, report blocked.
 
 ## S13. Scenarios: LTE outage with backfill, restart, clock not set
@@ -307,7 +307,8 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 | `Sink` protocol | S10 defines; S11 implements without importing it | `python3 -m sim run smoke --sink mqtt` with `TM_MQTT_HOST` unset fails with S11's error text, not a traceback |
 | `sim/scenarios/` | S10 (`smoke`), S12, S13, S14 | `python3 -m sim list` shows 14 names |
 | `docs/TELEMETRY.md` | S7 | `python3 -m telemetry doc \| diff - docs/TELEMETRY.md` is empty after all merges |
-| CLAUDE.md | S2 | Only "Project commands" changed |
+| CLAUDE.md | None | No slice changed it. The planner updated "Project commands" on 2026-12-25 with the owner's approval |
+| `requirements.txt` | S2 creates; S11 uses | One pinned package. `python3 -m unittest tests.test_sim_mqtt_sink` passes without it installed |
 | Public repository | All | `python3 scripts/secret_guard.py all` exits 0; no real hostname, label, or location in scenarios, golden files, or examples |
 | Size limit | S4, S9, S12 to S14 | Largest message over all scenarios is at most 2,048 bytes |
 | Notecard rules | S1, S4, S8, S9 | Over the `smoke` run: every message has `message` equal to its topic's message name, no message contains an array, and no top-level name is in `reserved_names` |

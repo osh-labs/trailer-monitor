@@ -1,21 +1,21 @@
 # Telemetry Format and Simulator Plan (step M1)
 
-Status: draft for owner review, revision 3 (plain JSON, ready for a Blues Notecard). Nothing here is built. No code is written until the owner approves the decisions in section 14.
+Status: revision 4. The owner answered every decision on 2026-12-25 (section 14). Nothing here is built. No code is written until the owner asks for the build to start.
 
-Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual. Everything in sections 4 to 12 is [P] unless it restates a decided item.
+Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual. Items in section 14 are decided. Other details in sections 4 to 12 are [P].
 
-Revision 2 replaced the binary encoding of revision 1 with readable JSON, at the owner's request. Revision 3 adds four format rules so the same messages can travel through a Blues Notecard later (section 16). Earlier revisions are in git history.
+Revision 2 replaced the binary encoding of revision 1 with readable JSON, at the owner's request. Revision 3 added four format rules so the same messages can travel through a Blues Notecard later (section 16). Revision 4 records the owner's decisions: a 96-byte outage record, a third inbound message that sets the mode, and third-party packages allowed. Earlier revisions are in git history.
 
 ## 1. Summary
 
 - **Encoding:** plain JSON with descriptive names, engineering units, and ISO times. A one-minute message is about 1.0 KB and a status message about 1.4 KB.
 - **Cost of JSON:** about 66 MB per month instead of about 24 MB with a binary encoding [A]. The owner's data plan is multi-GB, so this is accepted (2026-12-25). The 600-byte figure in MONITORING.md no longer holds.
-- **Messages:** five outbound formats and two inbound. Backfill reuses the minute and event formats on its own topics.
+- **Messages:** five outbound formats and three inbound (live-view request, alarm thresholds, mode). Backfill reuses the minute and event formats on its own topics.
 - **Blues Notecard:** every message works unchanged as a Note body. The limit is Notehub's charge per event, about $35 per month at the 60 s interval, not the format (section 16).
-- **Outage buffer:** JSON does not fit in flash (16 MB for two weeks, against about 1.9 MB free). The firmware stores a compact binary record and converts it to JSON before sending. Nothing binary goes over the link. 64 bytes is enough only for a reduced set; 80 bytes is recommended.
-- **Simulator [P]:** Python 3.9+, standard library only, integer arithmetic, seeded. It writes the same JSON the firmware will publish.
+- **Outage buffer:** JSON does not fit in flash (17 MB for two weeks, against about 1.9 MB free). The firmware stores a compact binary record and converts it to JSON before sending. Nothing binary goes over the link. 64 bytes is enough only for a reduced set; the owner chose 96 bytes, which holds about 11 days in 1.5 MiB.
+- **Simulator:** Python 3.9+, integer arithmetic, seeded. Third-party packages are allowed; only `paho-mqtt` is used so far. It writes the same JSON the firmware will publish.
 - **Build:** 14 slices in 5 waves. Detail is in [plans/telemetry-m1/PLAN.md](plans/telemetry-m1/PLAN.md).
-- **Owner input:** 12 open decisions (section 14) and 11 conflicts or gaps in the existing docs (section 3).
+- **Owner input:** all 13 decisions are answered (section 14). Two document mismatches remain (section 3, C5 and C12).
 
 ## 2. Inputs
 
@@ -43,16 +43,17 @@ None of these is resolved here. Each has a proposal that the rest of this plan u
 | # | Finding | Proposal used in this plan |
 |---|---|---|
 | C1 | The task asks for `docs/TELEMETRY_PLAN.md`. CLAUDE.md requires plans at `docs/plans/<plan-name>/PLAN.md` with a PROGRESS.md | Both. This file holds the design; `plans/telemetry-m1/PLAN.md` holds the slices and is the authority for them |
-| C2 | MONITORING section 5 uses a "Normal" reporting condition. VISION section 5 has no such mode | Every mode except Storage reports at 60 s. No new mode |
-| C3 | Reporting interval and several alarms depend on the mode. Phase 2 allows two inbound messages, the buttons "change pages and silence the buzzer", and the local page is read-only. No doc says how the mode is set in phase 2 | Mode is set at the StamPLC and reported. No inbound mode message |
-| C4 | MONITORING section 5 calls for one-minute records and a 5-minute storage interval. The record length in storage is not stated | In storage, one record covers 300 s. Each record carries its window length |
-| C5 | MONITORING section 1 gives the StamPLC "about 2 weeks" of history. Section 6 keeps one hour in RAM and writes flash "only during outages" | Flash is written only during outages. "2 weeks" is the buffer capacity |
-| C6 | MONITORING section 6 buffers one-minute records. It does not say what happens to alarm and state-change events raised during an outage | Events use the same buffer |
+| C2 | MONITORING section 5 uses a "Normal" reporting condition. VISION section 5 has no such mode | Decided: every mode except Storage reports at 60 s. No new mode |
+| C3 | Reporting interval and several alarms depend on the mode. Phase 2 allows two inbound messages, the buttons "change pages and silence the buzzer", and the local page is read-only. No doc says how the mode is set in phase 2 | Decided: mode is set at the StamPLC or from the dashboard with a third inbound message, `in_mode`. MONITORING section 8 is updated; section 9 still says the buttons only change pages |
+| C4 | MONITORING section 5 calls for one-minute records and a 5-minute storage interval. The record length in storage is not stated | Decided: in storage, one record covers 300 s. Each record carries its window length |
+| C5 | MONITORING section 1 gives the StamPLC "about 2 weeks" of history. Section 6 keeps one hour in RAM and writes flash "only during outages" | Flash is written only during outages. "2 weeks" was the buffer capacity; with the 96-byte record it is about 11 days in 1.5 MiB. MONITORING sections 1 and 6 are not yet updated |
+| C6 | MONITORING section 6 buffers one-minute records. It does not say what happens to alarm and state-change events raised during an outage | Decided: events use the same buffer |
 | C7 | The storage top-up cycle needs the charger relay, which is phase 3. In phase 2 the supply stays on whenever shore is connected, so the 80% or 90% hold cannot happen. The phase 2 "Reserve low" alarm still needs the season target | The simulator scripts the supply switch. The season target is a local setting, reported in the `config` message |
-| C8 | MONITORING section 7 says every alarm needs a delay and a clear level. Battery cold, battery hot, and enclosure hot have no delay; several have no clear level | 60 s delay [A]. Clear levels as listed in section 8 |
+| C8 | MONITORING section 7 says every alarm needs a delay and a clear level. Battery cold, battery hot, and enclosure hot have no delay; several have no clear level | Decided: 60 s delay, and the clear levels in section 8, as starting values |
 | C9 | HARDWARE section 6 says to pin a tagged library release. MONITORING section 2 describes the three field states as existing. They exist only on the unmerged branch in section 2 | No action in M1. M5 depends on a release |
 | C10 | The total-load formula in MONITORING section 4 needs three devices. Its result when one is lost or not installed is not defined | Not installed counts as 0 A. Lost makes the load unavailable |
-| C11 | MONITORING section 5 assumes 600 bytes per message and 26 MB per month. Readable JSON is 1.0 to 1.4 KB per message and about 65 MB per month [A] | JSON and its data use are accepted by the owner. MONITORING section 5 still needs the edit |
+| C11 | MONITORING section 5 assumes 600 bytes per message and 26 MB per month. Readable JSON is 1.0 to 1.4 KB per message and about 66 MB per month [A] | Decided: JSON and its data use are accepted. MONITORING section 5 is updated |
+| C12 | MONITORING section 6 says 64 bytes per record and about 2 weeks in 1.5 MB. The owner chose 96 bytes | Edit section 6 to 96 bytes and about 11 days, or enlarge the buffer to 2 MB if the application size allows (section 9) |
 
 ## 4. Encoding
 
@@ -96,7 +97,7 @@ The owner's data plan is multi-GB, so data volume is not a constraint (2026-12-2
 9. Every value is always written, including 0 and `false`. A reader treats a missing value as not available, never as 0.
 10. No name at the top level of a message equals a Notehub event field name. The registry holds the list.
 
-Rules 7 to 10 cost nothing on MQTT and are what a Blues Notecard needs (section 16).
+Rules 7 to 10 cost about 20 bytes per message on MQTT and are what a Blues Notecard needs (section 16).
 
 ## 5. Transport and topics
 
@@ -115,6 +116,7 @@ Decided or proposed elsewhere: MQTT over TLS, started by the trailer, client cer
 | `tm/<id>/backfill_event` | Out | 1 | No | Buffered event, same format as `event` |
 | `tm/<id>/in/live` | In | 1 | No | Message `in_live`. Starts or extends 5 s reporting |
 | `tm/<id>/in/thresholds` | In | 1 | No | Message `in_thresholds`. Partial or full threshold set |
+| `tm/<id>/in/mode` | In | 1 | No | Message `in_mode`. Sets the operating mode |
 
 The device may publish under `tm/<id>/` except `in/`, and subscribe to `tm/<id>/in/#` only. `tm/<id>/in/command` and `tm/<id>/result` are reserved for phase 3 and unused in phase 2. The firmware ignores any other inbound topic.
 
@@ -138,7 +140,7 @@ After a reconnect the order is `status`, `config`, then live traffic, with backf
 | Name | In | Meaning |
 |---|---|---|
 | `v` | All | Schema version. 1 |
-| `message` | All | The message name: `minute`, `status`, `event`, `live`, `config`, `backfill_minute`, `backfill_event`, `in_live`, `in_thresholds` |
+| `message` | All | The message name: `minute`, `status`, `event`, `live`, `config`, `backfill_minute`, `backfill_event`, `in_live`, `in_thresholds`, `in_mode` |
 | `boot` | All outbound | Boot number. Stored on the device; plus 1 at each start |
 | `seq` | `minute`, `event` | Record number within the boot, from 1 |
 | `time` | All | UTC time. For `minute`, the end of the window. `null` if the clock was never set |
@@ -204,11 +206,12 @@ The last three rows are requirements on the cloud (M2). They are listed here bec
 | `backfill_event` | As `event` |
 | `in_live` | `request`, `time`, `expires` |
 | `in_thresholds` | `request`, `time`, `expires`, `thresholds` (alarm name to `raise`, `clear`, `delay_s`) |
+| `in_mode` | `request`, `time`, `expires`, `mode` |
 
 - `totals`: lifetime energy counters in Wh. They are stored on the device and never decrease. `reset_count` rises by 1 if they are ever reset, so the cloud can tell a reset from a step. Energy per day and per event is computed in the cloud from differences.
 - `system`: `firmware`, `reset_reason`, `counter_id`, `backfill_waiting`, `backfill_lost`, `live_s_left`.
 - `reason`: `interval`, `change`, `alarm`, `connect`, `final`.
-- `result`: `applied`, `out_of_range`, `wrong_order`, `unknown_alarm`, `expired`, `unsupported_version`, `malformed`. A request is applied whole or not at all.
+- `result`: `applied`, `out_of_range`, `wrong_order`, `unknown_alarm`, `unknown_mode`, `not_allowed`, `expired`, `unsupported_version`, `malformed`. A request is applied whole or not at all.
 - Modes: `not_set`, `storage`, `shore`, `event`, `vehicle_charge`, `emergency`, `bypass` (VISION section 5).
 - Levels: `information`, `warning`, `critical`.
 - Serial numbers are never sent. The VE.Direct `SER#` field is not read.
@@ -219,7 +222,8 @@ The last three rows are requirements on the cloud (M2). They are listed here bec
 |---|---|
 | `alarm_raised` | `alarm`, `level`, `value`, `threshold`, `fault_code` (device faults only) |
 | `alarm_cleared` | `alarm`, `level`, `value`, `active_s` |
-| `mode_changed` | `mode`, `previous` |
+| `mode_changed` | `mode`, `previous`, `source` (`local` or `remote`), `request` (remote only) |
+| `request_rejected` | `request`, `result` |
 | `device_changed` | `group`, `state`, `previous` |
 | `input_changed` | `input`, `value` |
 | `boot` | `reset_reason`, `firmware` |
@@ -230,6 +234,14 @@ The last three rows are requirements on the cloud (M2). They are listed here bec
 | `final_status` | `soc_pct` |
 
 Phase 3 adds control events with new names. Nothing here changes.
+
+### Mode from the dashboard (decided)
+
+- `in_mode` changes reporting and alarms only. Phase 2 has no power control, so it cannot switch equipment.
+- The device answers with a `mode_changed` event and a `status`, or with `request_rejected`.
+- `bypass` cannot be set remotely, because it is a physical switch position [P]. The answer is `not_allowed`.
+- The mode is stored on the device and survives a restart. A change at the StamPLC always wins over an older remote request.
+- **Phase 3:** a mode change will then switch the 40 A supply and permit the inverter (VISION section 5). From phase 3, `in_mode` must follow the command rules in CONTROL section 4: control role, audit record, and no path to an inverter start without the local arm.
 
 ## 8. Fields and alarms
 
@@ -250,7 +262,7 @@ Phase 3 adds control events with new names. Nothing here changes.
 | `since_full_charge_min` | shunt | Shunt `H9` | 0 | 0 to 1,000,000 | | | |
 | `shunt_discharged_wh` | shunt | Shunt `H17` | 0 | 0 to 4.2e9 | | | |
 | `shunt_charged_wh` | shunt | Shunt `H18` | 0 | 0 to 4.2e9 | | | |
-| `orion_in_v` | orion | Orion `DC_IN_V` | 2 | 0 to 20 | A | Yes | avg |
+| `orion_in_v` | orion | Orion `DC_IN_V` | 2 | 0 to 20 | A | Yes | avg, min, max |
 | `orion_in_a` | orion | Orion `DC_IN_I` | 1 | 0 to 60 | A | | max |
 | `orion_in_w` | orion | Orion `DC_IN_P` | 0 | 0 to 1,000 | | | |
 | `orion_out_v` | orion | Orion `V` | 3 | 0 to 20 | | | |
@@ -268,7 +280,7 @@ Phase 3 adds control events with new names. Nothing here changes.
 | `solar_temp_c` | solar | SRNE controller temperature [V] | 0 | -40 to 100 | L | | |
 | `solar_battery_temp_c` | solar | SRNE battery probe, if fitted [V] | 0 | -40 to 85 | | | |
 | `solar_today_wh` | solar | SRNE daily yield [V] | 0 | 0 to 10,000 | | | |
-| `plc_v` | plc | StamPLC supply voltage | 2 | 0 to 36 | A | | min |
+| `plc_v` | plc | StamPLC supply voltage | 2 | 0 to 36 | A | | avg, min, max |
 | `enclosure_temp_c` | plc | StamPLC enclosure temperature | 1 | -40 to 100 | L | | last, whole degrees |
 | `wifi_dbm` | plc | WiFi signal | 0 | -120 to 0 | | | |
 | `free_kb` | plc | Free memory | 0 | 0 to 512 | | | |
@@ -287,7 +299,7 @@ Phase 3 adds control events with new names. Nothing here changes.
 
 ### Alarms
 
-Defaults are from MONITORING section 7. "Accepted range" is what the device allows for the raise level in an `in/thresholds` message [P].
+Defaults are from MONITORING section 7, with the delays and clear levels the owner accepted as starting values on 2026-12-25. "Accepted range" is what the device allows for the raise level in an `in/thresholds` message [P].
 
 | Alarm | Raise | Clear | Delay, s | Level | Accepted range |
 |---|---|---|---|---|---|
@@ -295,16 +307,16 @@ Defaults are from MONITORING section 7. "Accepted range" is what the device allo
 | `battery_critical` | `soc_pct` < 25.0 | > 30.0 | 60 | Critical | 10 to 50 |
 | `low_voltage` | `battery_v` < 12.000 | > 12.800 | 60 | Critical | 11.0 to 12.8 |
 | `runtime_short` (event mode) | `runtime_15_min` < 120 | > 180 | 600 | Warning | 30 to 720 |
-| `battery_cold` | `battery_temp_c` < 5 | > 7 | 60 [A] | Warning | 0 to 15 |
-| `battery_hot` | `battery_temp_c` > 45 | < 42 | 60 [A] | Critical | 35 to 55 |
-| `enclosure_hot` | `enclosure_temp_c` > 40.0 | < 37.0 | 60 [A] | Warning | 30 to 50 |
+| `battery_cold` | `battery_temp_c` < 5 | > 7 | 60 | Warning | 0 to 15 |
+| `battery_hot` | `battery_temp_c` > 45 | < 42 | 60 | Critical | 35 to 55 |
+| `enclosure_hot` | `enclosure_temp_c` > 40.0 | < 37.0 | 60 | Warning | 30 to 50 |
 | `shunt_lost`, `orion_lost`, `solar_lost` | No valid frame for 60 s | 60 s of valid frames | | Warning | 30 to 600 s |
 | `pack_offline` | Not defined yet | | | Warning | Not settable |
 | `shunt_fault`, `orion_fault`, `solar_fault` | Device reports a fault | Fault clears | 0 | By fault | Not settable |
 | `no_solar` (not in storage) | `solar_today_wh` < 100 at dusk | Next day | | Information | 0 to 2,000 |
 | `soc_not_synced` | `since_full_charge_min` over 14 days; 75 in storage | Full charge | | Information | 1 to 120 days |
 | `shore_lost` (shore and storage modes) | `ac_on` and `inverter_cmd` both false for 60 s | `ac_on` true | | Warning | 10 to 600 s |
-| `reserve_low` (storage) | `soc_pct` more than 10.0 below target | Less than 5.0 below [A] | 300 [A] | Warning | 5 to 30 |
+| `reserve_low` (storage) | `soc_pct` more than 10.0 below target | Less than 5.0 below | 300 | Warning | 5 to 30 |
 | `not_charging` | Phase 3 | | | | |
 
 - The device never sends the cloud's "trailer offline" alarm.
@@ -317,19 +329,23 @@ The buffer is inside the firmware. It is built in M4, not M1. M1 fixes only whic
 
 ### Why not store JSON
 
-A backfill minute record is 815 bytes as JSON. Two weeks is 16.4 MB. The 8 MB flash has about 1.9 MB free after two 3 MB application slots [A].
+A backfill minute record is 861 bytes as JSON. Two weeks is 17.4 MB. The 8 MB flash has about 1.9 MB free after two 3 MB application slots [A].
 
-### Is 64 bytes realistic?
+### Record size (decided: 96 bytes)
 
 | Record | Contents | Spare bytes | 14 days | Days in 1.5 MiB |
 |---|---|---|---|---|
 | 64 bytes | No uptime; avg/min/max for `battery_v` and `battery_a`; avg and max for `orion_out_a`, `pv_w`, `load_a`; one coverage figure for all devices | 0 | 1.31 MB | 16.8 |
-| **80 bytes** [P] | The Backfill column in section 8, with uptime and coverage per device | 2 | 1.62 MB | 13.6 |
-| 100 bytes | avg/min/max for all ten fast values | 0 | 2.06 MB | 10.6 |
+| 80 bytes | Adds uptime, coverage per device, and min for `orion_out_a`, `pv_w`, `load_a` | 2 | 1.62 MB | 13.6 |
+| **96 bytes (decided)** | The Backfill column in section 8: adds avg/min/max for `orion_in_v` and `plc_v` | 10 | 1.97 MB | 11.2 |
 
-64 bytes works only as a reduced set with nothing spare. 80 bytes is recommended. Figures assume 4,096-byte flash sectors with a 16-byte sector header and one-minute records. In storage mode, records are 5 minutes apart, so the same space lasts five times longer. The last hour in RAM is 60 records, or 4.8 KB. No PSRAM is needed.
+Answer to the original question: 64 bytes is realistic only as a reduced set with nothing spare.
 
-### Proposed 80-byte record for M4 [P]
+Figures assume 4,096-byte flash sectors with a 16-byte sector header and one-minute records. In storage mode, records are 5 minutes apart, so the same space lasts five times longer. The last hour in RAM is 60 records, or 5.8 KB. No PSRAM is needed.
+
+**Consequence of 96 bytes:** two weeks needs 1.97 MB. With two 3 MB application slots, about 1.9 MB is free [A]. Either accept about 11 days in a 1.5 MiB buffer, or make the buffer 2 MB if the measured application size allows smaller slots [V in M3]. The plan uses 1.5 MiB (16,128 records) until that is measured.
+
+### Proposed 96-byte record for M4 [P]
 
 Little-endian. Voltages in mV, currents in 10 mA, power in W, SOC in 0.1%, temperatures in whole °C.
 
@@ -340,11 +356,11 @@ Little-endian. Voltages in mV, currents in 10 mA, power in W, SOC in 0.1%, tempe
 | 21 | 3 | Coverage per device, 0.5% steps |
 | 24 | 8 | Active alarm bits (u32); value states (u32, 2 bits each) |
 | 32 | 16 | `battery_v` avg, min, max (u16); `battery_a` avg, min, max (i16); `soc_pct` (u16); `battery_temp_c`, `enclosure_temp_c` (i8) |
-| 48 | 12 | `orion_in_v` avg (u16); `orion_in_a` max (i16); `orion_out_a` avg, min, max (i16); `orion_state`, `solar_state` (u8) |
-| 60 | 16 | `pv_w` avg, min, max (u16); `solar_a` avg (i16); `plc_v` min (u16); `load_a` avg, min, max (i16) |
-| 76 | 4 | Reserved (2 bytes), CRC-16 (2 bytes) |
+| 48 | 16 | `orion_in_v` avg, min, max (u16); `orion_in_a` max (i16); `orion_out_a` avg, min, max (i16); `orion_state`, `solar_state` (u8) |
+| 64 | 20 | `pv_w` avg, min, max (u16); `solar_a` avg (i16); `plc_v` avg, min, max (u16); `load_a` avg, min, max (i16) |
+| 84 | 12 | Reserved (10 bytes), CRC-16 (2 bytes) |
 
-A value with no valid sample holds an "all ones" no-data pattern, never 0. An event uses the same 80-byte record with a different layout number. A later firmware can change this layout without touching the cloud, because only JSON is sent.
+A value with no valid sample holds an "all ones" no-data pattern, never 0. An event uses the same 96-byte record with a different layout number. A later firmware can change this layout without touching the cloud, because only JSON is sent. The 10 reserved bytes leave room for phase 3 relay, arm, and heater states.
 
 ## 10. Versioning rules
 
@@ -365,8 +381,8 @@ A value with no valid sample holds an "all ones" no-data pattern, never 0. An ev
 | `live` | 355 | 2,048 |
 | `event` | 217 | 2,048 |
 | `config` | 854 | 2,048 |
-| `backfill_minute` | 815 | 2,048 |
-| `in_live`, `in_thresholds` | 105, 182 | 2,048 |
+| `backfill_minute` | 861 | 2,048 |
+| `in_live`, `in_thresholds`, `in_mode` | 105, 182, 122 | 2,048 |
 
 The firmware MQTT buffer is 4,096 bytes [P]. A test fails the build if any message passes 2,048 bytes.
 
@@ -493,7 +509,7 @@ With an unsynchronized shunt, the same message has `"soc_pct": null`, `"consumed
 }
 ```
 
-**`backfill_minute`, 815 bytes.** The `minute` example after a pass through the outage buffer: the same header with `"message": "backfill_minute"`, the same `mode`, `window_s`, `alarms`, and `not_valid`, and these groups.
+**`backfill_minute`, 861 bytes.** The `minute` example after a pass through the outage buffer: the same header with `"message": "backfill_minute"`, the same `mode`, `window_s`, `alarms`, and `not_valid`, and these groups.
 
 ```json
 {
@@ -505,14 +521,14 @@ With an unsynchronized shunt, the same message has `"soc_pct": null`, `"consumed
   },
   "orion": {
     "state": "online", "coverage_pct": 100,
-    "orion_in_v": {"avg": 0.02}, "orion_in_a": {"max": 0.0},
+    "orion_in_v": {"avg": 0.02, "min": 0.00, "max": 0.04}, "orion_in_a": {"max": 0.0},
     "orion_out_a": {"avg": 0.00, "min": 0.00, "max": 0.00}, "orion_state": 0
   },
   "solar": {
     "state": "online", "coverage_pct": 100,
     "pv_w": {"avg": 412, "min": 380, "max": 436}, "solar_a": {"avg": 31.10}, "solar_state": 2
   },
-  "plc": {"plc_v": {"min": 12.85}, "enclosure_temp_c": 29},
+  "plc": {"plc_v": {"avg": 12.99, "min": 12.85, "max": 13.07}, "enclosure_temp_c": 29},
   "inputs": {"ac_on": true, "inverter_cmd": true},
   "derived": {"load_a": {"avg": 70.00, "min": 42.10, "max": 115.30}}
 }
@@ -545,7 +561,7 @@ With an unsynchronized shunt, the same message has `"soc_pct": null`, `"consumed
 }
 ```
 
-**`in_live`, 105 bytes, and `in_thresholds`, 182 bytes.**
+**`in_live`, 105 bytes; `in_thresholds`, 182 bytes; `in_mode`, 122 bytes.**
 
 ```json
 {"v": 1, "message": "in_live", "request": 7002,
@@ -556,7 +572,12 @@ With an unsynchronized shunt, the same message has `"soc_pct": null`, `"consumed
   "time": "2027-01-15T17:21:00Z", "expires": "2027-01-15T17:26:00Z",
   "thresholds": {"battery_low": {"raise": 35.0, "clear": 40.0, "delay_s": 300}}
 }
+
+{"v": 1, "message": "in_mode", "request": 7003,
+ "time": "2027-01-15T17:21:00Z", "expires": "2027-01-15T17:26:00Z", "mode": "storage"}
 ```
+
+The answer to that mode request is an `event` of 216 bytes with `"event_name": "mode_changed", "mode": "storage", "previous": "event", "source": "remote", "request": 7003`.
 
 ## 13. Simulator and build
 
@@ -573,7 +594,7 @@ With an unsynchronized shunt, the same message has `"soc_pct": null`, `"consumed
 - **Repeatable:** one seeded generator, a virtual clock, and integer arithmetic only. No wall clock, no floating point, no library math functions. The same scenario and seed give the same bytes on any machine.
 - **Faster than real time:** `--speed max` runs as fast as the machine allows; `--speed N` paces at N times real time; `--speed 1 --start now` aligns with the wall clock for a live demonstration. Target: one simulated day in under 60 s [A].
 - **Two outputs:** messages for the cloud (M2), and the per-second device samples for the firmware logic (M3). M3 can replay the samples and compare its messages with the simulator's.
-- **Language:** Python 3.9+, standard library only. `paho-mqtt` is needed only for the MQTT sink and is imported only there.
+- **Language:** Python 3.9+. Third-party packages are allowed when pinned in `requirements.txt` (decided). The only one used so far is `paho-mqtt`, for the MQTT sink. Tests keep using `unittest`, because CLAUDE.md and the full-suite hook are built on it.
 - **Accelerated runs and the cloud:** message times are simulated times. M2 tests should replay files or inject a clock, not depend on arrival time.
 - **No real data:** scenarios use invented values. Solar is a generic daylight curve with no location. Broker address and credentials come from environment variables or a git-ignored file.
 
@@ -606,13 +627,13 @@ Commands: `python3 -m sim list`, `python3 -m sim run <scenario> [--seed N] [--sp
 
 ### Scenarios
 
-A scenario is a JSON timeline of actions: set mode, shore, supply switch, inverter, load, vehicle, ambient temperature, link up or down, restart, clock, device lost or not installed, shunt synchronized, pack offline, live request, thresholds, duplicate injection. Each scenario also lists the results its test checks.
+A scenario is a JSON timeline of actions: set mode locally, request a mode remotely, shore, supply switch, inverter, load, vehicle, ambient temperature, link up or down, restart, clock, device lost or not installed, shunt synchronized, pack offline, live request, thresholds, duplicate injection. Each scenario also lists the results its test checks.
 
 | Scenario | Length | Exercises | Main checks |
 |---|---|---|---|
 | `normal_day` | 24 h | 60 s records, solar curve, light inverter load | 1,440 `minute`, 288 interval `status`, no alarms, sizes within the limit |
 | `event_load` | 8 h | 400 to 900 W load with peaks | `battery_low` raised once; `battery_a` minimum shows each peak; `runtime_short` raises and clears |
-| `storage_topup` | 4 days | 300 s records; drift to 75%; scripted 32 A charge to 80% | `window_s` = 300; `status` at charge start and stop; totals never decrease |
+| `storage_topup` | 4 days | Storage entered by a remote mode request; 300 s records; drift to 75%; scripted 32 A charge to 80% | `mode_changed` with source `remote`; `window_s` = 300; `status` at charge start and stop; totals never decrease |
 | `shore_loss` | 2 h | AC lost in storage, then in event mode | `shore_lost` after 60 s in storage; none in event mode; clear on return |
 | `lte_outage_backfill` | 6 h, 3 h down; 16-day variant | Buffering, reconnect order, pacing, duplicates, overflow | Old records only on the backfill topics; no live event for the alarm that came and went; still-active alarm in the connect `status`; sequence complete; `buffer_overflow` in the variant |
 | `restart` | 2 h | Watchdog restart mid-run | `boot` + 1, `seq` from 1, totals continue, `boot` event, no device-lost alarm |
@@ -631,7 +652,7 @@ Full definitions, interfaces, and acceptance commands are in [plans/telemetry-m1
 | ID | Slice | Wave | Acceptance test (`tests.`) | Passes when |
 |---|---|---|---|---|
 | S1 | Registry and checker | 1 | `test_telemetry_registry` | Names unique; every table in sections 6 to 8 present; defaults inside accepted ranges |
-| S2 | Project commands and layout | 1 | None (docs) | CLAUDE.md test mapping covers `telemetry/` and `sim/` |
+| S2 | Project layout | 1 | None (docs) | README links the plan; `out/` is ignored; `requirements.txt` exists |
 | S3 | Plant model | 1 | `test_sim_model` | Charge is conserved; SOC stays in range; same seed gives the same states |
 | S4 | Message builder and golden examples | 2 | `test_telemetry_messages` | The section 12 examples give the stated text and byte counts; unknown names ignored; a value that is not valid is `null` |
 | S5 | Device fronts | 2 | `test_sim_devices` | States and ages follow the library's rules; faults inject and clear |
@@ -647,23 +668,25 @@ Full definitions, interfaces, and acceptance commands are in [plans/telemetry-m1
 
 Not in M1: firmware code, the binary outage record (M4), the cloud service, the broker, VE.Direct byte-stream output for bench use, and any change to the VE.Direct library.
 
-## 14. Decisions needed from the owner
+## 14. Decisions (all answered by the owner, 2026-12-25)
 
-| # | Decision | Recommendation |
+| # | Decision | Answer |
 |---|---|---|
-| D1 | Encoding | **Decided 2026-12-25:** readable JSON. Data use is not a concern; the plan is multi-GB |
-| D2 | Outage record size in flash (M4) | 80 bytes. 64 is possible only as the reduced set in section 9 |
+| D1 | Encoding | Readable JSON. Data use is not a concern; the plan is multi-GB |
+| D2 | Outage record size in flash (M4) | 96 bytes. About 11 days in 1.5 MiB; see section 9 |
 | D3 | Backfill format | The firmware converts each buffered record to JSON and sends one per message on the backfill topics |
 | D4 | Record length in storage (C4) | One 300 s record |
-| D5 | Status interval | Every 5 min and on every change. Every 60 s would add about 55 MB per month |
-| D6 | Mode in phase 2 (C2, C3) | Set at the StamPLC only. No "Normal" mode and no inbound mode message |
+| D5 | Status interval | Every 5 min and on every change |
+| D6 | Mode in phase 2 (C2, C3) | Set at the StamPLC or from the dashboard with `in_mode`. No "Normal" mode |
 | D7 | Events in the outage buffer (C6) | Yes |
-| D8 | `stale` as a state besides `never` and `unavailable`; `uptime_s` in every message | Yes to both |
-| D9 | Live samples at QoS 0 | Yes. A late live sample has no value, and unsent ones must not queue |
-| D10 | `counter_id` for a restarted boot counter | Yes. Without it, records after a flash erase are dropped as duplicates |
-| D11 | Simulator dependencies | Python standard library only; `paho-mqtt` only for the MQTT sink |
-| D12 | Alarm delays, clear levels, and accepted ranges in section 8 (C8); CLAUDE.md test mapping change (S2); MONITORING section 5 update (C11) | Accept as starting values; approve both edits |
-| D13 | Format rules 7 to 10 for a later Blues Notecard (section 16) | Yes. They cost about 20 bytes per message and avoid a breaking change later |
+| D8 | `stale` as a state besides `never` and `unavailable` | Yes. `uptime_s` stays in every message |
+| D9 | Live samples at QoS 0 | Yes |
+| D10 | `counter_id` for a restarted boot counter | Yes |
+| D11 | Dependencies | Third-party packages allowed. Pinned in `requirements.txt`; only `paho-mqtt` used so far |
+| D12 | Alarm delays and clear levels (C8); edits to CLAUDE.md and MONITORING sections 5 and 8 | Accepted as starting values. All three edits made |
+| D13 | Format rules 7 to 10 for a later Blues Notecard (section 16) | Yes. No Notecard is in use; the rules keep the option open |
+
+D6 widens the phase 2 inbound list from two messages to three. The original task and MONITORING section 8 named two.
 
 No slice requests a Fable review.
 
@@ -691,12 +714,12 @@ Checked against Blues documentation retrieved 2026-12-25 ([SOURCES.md](SOURCES.m
 | Item | Notecard and Notehub | This format |
 |---|---|---|
 | Message | A Note: one JSON object in `body`. Blues advises keeping a `note.add` request under about 8 KB | Every message is one JSON object of at most 2,048 bytes |
-| Channel | A Notefile: `.qo` outbound queue, `.qi` inbound queue. At most 25 per Notecard, not counting system files | 7 outbound and 2 inbound. The Notefile is the message name: `minute.qo`, `status.qo`, `event.qo`, `live.qo`, `config.qo`, `backfill_minute.qo`, `backfill_event.qo`, `in_live.qi`, `in_thresholds.qi` |
+| Channel | A Notefile: `.qo` outbound queue, `.qi` inbound queue. At most 25 per Notecard, not counting system files | 7 outbound and 3 inbound. The Notefile is the message name: `minute.qo`, `status.qo`, `event.qo`, `live.qo`, `config.qo`, `backfill_minute.qo`, `backfill_event.qo`, `in_live.qi`, `in_thresholds.qi`, `in_mode.qi` |
 | Envelope | Notehub wraps the body in an event with its own fields, such as `event`, `device`, `sn`, `when`, `received`, `file`, and location and signal fields | No top-level name collides (rule 10). `message` names the kind, so a route can forward the body alone (rule 7) |
 | Time | `when` is set by the Notecard, which gets time from Notehub after a sync | The body carries its own `time`, `time_uncertain`, and `uptime_s`. `clock_set` accepts `notecard` as a source |
 | Duplicates and order | Notes are queued and sent later | (`boot`, `seq`) in the body, as on MQTT |
 | Offline | Notes wait on the Notecard until the next sync. A Notefile without a template holds at most 100 unsynced Notes | The firmware's outage buffer stays, and feeds the Notecard while it is connected |
-| Inbound | `.qi` Notes read with `note.get`. In periodic mode they arrive at the next inbound sync. `live` mode delivers promptly and keeps the modem on | Both inbound messages work as Notes. `expires` drops a request that arrives late |
+| Inbound | `.qi` Notes read with `note.get`. In periodic mode they arrive at the next inbound sync. `live` mode delivers promptly and keeps the modem on | All three inbound messages work as Notes. `expires` drops a request that arrives late |
 | To the cloud | Routes: HTTPS, MQTT, and others. An MQTT route has a broker, topic, client certificate and private key, retain flag, and a Notefile filter. It publishes at QoS 0, or QoS 1 with automatic reroute on failure | One MQTT route per Notefile to the topics in section 5, or one HTTPS route that forwards the body |
 
 ### Why rules 7 to 10 exist

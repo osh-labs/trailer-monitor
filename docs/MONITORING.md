@@ -78,7 +78,7 @@ Sample every second locally. Publish one-minute records with average, minimum, a
 | Someone is watching the dashboard | 5 s, stopping 10 min after the last viewer request |
 | Alarm or state change | Immediately |
 
-At 600 bytes per message, 60 s reporting uses about 26 MB/month. One hour of live viewing adds about 0.4 MB. Protocol overhead is extra.
+Messages are readable JSON (decided 2026-12-25): about 1.0 KB per one-minute record and 1.4 KB per status message, which is sent every 5 minutes and on every change. Normal reporting uses about 66 MB/month including protocol overhead [A]. One hour of live viewing adds about 0.35 MB. The data plan is multi-GB, so this is accepted. Format: [TELEMETRY_PLAN.md](TELEMETRY_PLAN.md).
 
 ## 6. Outage handling
 
@@ -140,7 +140,7 @@ A final status message is sent at 10% SOC [P], because the modem runs from the s
 | Trust | Private certificate authority; server and device both present certificates | The broker port is public, so it refuses any client without a certificate |
 | Device login | Unique credential in device storage, entered locally | Nothing secret in this public repository or firmware image |
 | Permissions | Device writes its own topics only | Limits damage if the credential leaks |
-| Inbound messages | Live-view request and alarm thresholds only | No power control in phase 2 |
+| Inbound messages | Live-view request, alarm thresholds, and operating mode (decided 2026-12-25) | No power control in phase 2. The mode changes reporting and alarms only |
 
 The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on the device. Payloads carry a schema version so firmware and cloud can be updated separately.
 
