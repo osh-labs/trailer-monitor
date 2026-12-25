@@ -15,7 +15,7 @@ Revision 2 replaced the binary encoding of revision 1 with readable JSON, at the
 - **Outage buffer:** JSON does not fit in flash (17 MB for two weeks, against about 1.9 MB free). The firmware stores a compact binary record and converts it to JSON before sending. Nothing binary goes over the link. 64 bytes is enough only for a reduced set; the owner chose 96 bytes, which holds about 11 days in 1.5 MiB.
 - **Simulator:** Python 3.9+, integer arithmetic, seeded. Third-party packages are allowed; only `paho-mqtt` is used so far. It writes the same JSON the firmware will publish.
 - **Build:** 14 slices in 5 waves. Detail is in [plans/telemetry-m1/PLAN.md](plans/telemetry-m1/PLAN.md).
-- **Owner input:** all 13 decisions are answered (section 14). Two document mismatches remain (section 3, C5 and C12).
+- **Owner input:** all 13 decisions are answered (section 14). MONITORING.md and CLAUDE.md are updated to match.
 
 ## 2. Inputs
 
@@ -44,16 +44,16 @@ None of these is resolved here. Each has a proposal that the rest of this plan u
 |---|---|---|
 | C1 | The task asks for `docs/TELEMETRY_PLAN.md`. CLAUDE.md requires plans at `docs/plans/<plan-name>/PLAN.md` with a PROGRESS.md | Both. This file holds the design; `plans/telemetry-m1/PLAN.md` holds the slices and is the authority for them |
 | C2 | MONITORING section 5 uses a "Normal" reporting condition. VISION section 5 has no such mode | Decided: every mode except Storage reports at 60 s. No new mode |
-| C3 | Reporting interval and several alarms depend on the mode. Phase 2 allows two inbound messages, the buttons "change pages and silence the buzzer", and the local page is read-only. No doc says how the mode is set in phase 2 | Decided: mode is set at the StamPLC or from the dashboard with a third inbound message, `in_mode`. MONITORING section 8 is updated; section 9 still says the buttons only change pages |
+| C3 | Reporting interval and several alarms depend on the mode. Phase 2 allows two inbound messages, the buttons "change pages and silence the buzzer", and the local page is read-only. No doc says how the mode is set in phase 2 | Decided: mode is set at the StamPLC or from the dashboard with a third inbound message, `in_mode`. MONITORING sections 8 and 9 are updated |
 | C4 | MONITORING section 5 calls for one-minute records and a 5-minute storage interval. The record length in storage is not stated | Decided: in storage, one record covers 300 s. Each record carries its window length |
-| C5 | MONITORING section 1 gives the StamPLC "about 2 weeks" of history. Section 6 keeps one hour in RAM and writes flash "only during outages" | Flash is written only during outages. "2 weeks" was the buffer capacity; with the 96-byte record it is about 11 days in 1.5 MiB. MONITORING sections 1 and 6 are not yet updated |
+| C5 | MONITORING section 1 gives the StamPLC "about 2 weeks" of history. Section 6 keeps one hour in RAM and writes flash "only during outages" | Flash is written only during outages. "2 weeks" was the buffer capacity; with the 96-byte record it is about 11 days in 1.5 MiB, accepted by the owner. MONITORING sections 1 and 6 are updated |
 | C6 | MONITORING section 6 buffers one-minute records. It does not say what happens to alarm and state-change events raised during an outage | Decided: events use the same buffer |
 | C7 | The storage top-up cycle needs the charger relay, which is phase 3. In phase 2 the supply stays on whenever shore is connected, so the 80% or 90% hold cannot happen. The phase 2 "Reserve low" alarm still needs the season target | The simulator scripts the supply switch. The season target is a local setting, reported in the `config` message |
 | C8 | MONITORING section 7 says every alarm needs a delay and a clear level. Battery cold, battery hot, and enclosure hot have no delay; several have no clear level | Decided: 60 s delay, and the clear levels in section 8, as starting values |
 | C9 | HARDWARE section 6 says to pin a tagged library release. MONITORING section 2 describes the three field states as existing. They exist only on the unmerged branch in section 2 | No action in M1. M5 depends on a release |
 | C10 | The total-load formula in MONITORING section 4 needs three devices. Its result when one is lost or not installed is not defined | Not installed counts as 0 A. Lost makes the load unavailable |
 | C11 | MONITORING section 5 assumes 600 bytes per message and 26 MB per month. Readable JSON is 1.0 to 1.4 KB per message and about 66 MB per month [A] | Decided: JSON and its data use are accepted. MONITORING section 5 is updated |
-| C12 | MONITORING section 6 says 64 bytes per record and about 2 weeks in 1.5 MB. The owner chose 96 bytes | Edit section 6 to 96 bytes and about 11 days, or enlarge the buffer to 2 MB if the application size allows (section 9) |
+| C12 | MONITORING section 6 says 64 bytes per record and about 2 weeks in 1.5 MB. The owner chose 96 bytes | Decided: keep the 1.5 MiB buffer and accept about 11 days. MONITORING section 6 is updated |
 
 ## 4. Encoding
 
@@ -343,7 +343,7 @@ Answer to the original question: 64 bytes is realistic only as a reduced set wit
 
 Figures assume 4,096-byte flash sectors with a 16-byte sector header and one-minute records. In storage mode, records are 5 minutes apart, so the same space lasts five times longer. The last hour in RAM is 60 records, or 5.8 KB. No PSRAM is needed.
 
-**Consequence of 96 bytes:** two weeks needs 1.97 MB. With two 3 MB application slots, about 1.9 MB is free [A]. Either accept about 11 days in a 1.5 MiB buffer, or make the buffer 2 MB if the measured application size allows smaller slots [V in M3]. The plan uses 1.5 MiB (16,128 records) until that is measured.
+**Consequence of 96 bytes:** two weeks needs 1.97 MB. With two 3 MB application slots, about 1.9 MB is free [A]. The owner accepted about 11 days in a 1.5 MiB buffer (16,128 records). A 2 MB buffer remains possible later if the measured application size allows smaller slots [V in M3].
 
 ### Proposed 96-byte record for M4 [P]
 
@@ -673,7 +673,7 @@ Not in M1: firmware code, the binary outage record (M4), the cloud service, the 
 | # | Decision | Answer |
 |---|---|---|
 | D1 | Encoding | Readable JSON. Data use is not a concern; the plan is multi-GB |
-| D2 | Outage record size in flash (M4) | 96 bytes. About 11 days in 1.5 MiB; see section 9 |
+| D2 | Outage record size in flash (M4) | 96 bytes in a 1.5 MiB buffer. About 11 days is accepted |
 | D3 | Backfill format | The firmware converts each buffered record to JSON and sends one per message on the backfill topics |
 | D4 | Record length in storage (C4) | One 300 s record |
 | D5 | Status interval | Every 5 min and on every change |
@@ -683,7 +683,7 @@ Not in M1: firmware code, the binary outage record (M4), the cloud service, the 
 | D9 | Live samples at QoS 0 | Yes |
 | D10 | `counter_id` for a restarted boot counter | Yes |
 | D11 | Dependencies | Third-party packages allowed. Pinned in `requirements.txt`; only `paho-mqtt` used so far |
-| D12 | Alarm delays and clear levels (C8); edits to CLAUDE.md and MONITORING sections 5 and 8 | Accepted as starting values. All three edits made |
+| D12 | Alarm delays and clear levels (C8); edits to CLAUDE.md and MONITORING sections 1, 5, 6, 8, and 9 | Accepted as starting values. All edits made |
 | D13 | Format rules 7 to 10 for a later Blues Notecard (section 16) | Yes. No Notecard is in use; the rules keep the option open |
 
 D6 widens the phase 2 inbound list from two messages to three. The original task and MONITORING section 8 named two.

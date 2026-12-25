@@ -15,7 +15,7 @@ Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification o
 | Outage buffering | Yes | Removes duplicates |
 | Offline detection | No | Yes |
 | Alert delivery and acknowledgement | Raises | Delivers |
-| History, trends, event reports | About 2 weeks | Long term |
+| History, trends, event reports | Last hour in RAM; about 11 days of outage buffer | Long term |
 
 ## 2. Data sources
 
@@ -83,7 +83,7 @@ Messages are readable JSON (decided 2026-12-25): about 1.0 KB per one-minute rec
 ## 6. Outage handling
 
 - Keep the last hour in RAM.
-- During an outage, write compact one-minute records to internal flash. At 64 bytes each, one day is about 92 KB; roughly 1.5 MB holds about 2 weeks [A].
+- During an outage, write compact one-minute records to internal flash. At 96 bytes each (decided 2026-12-25), one day is about 138 KB; 1.5 MB holds about 11 days, or about 56 days in storage mode, where records are 5 minutes apart [A]. Alarm and state-change events are buffered the same way.
 - Overwrite the oldest record when full.
 - After reconnecting, send current status first, then backfill slowly.
 - Each record has a UTC time, boot number, and sequence number. The cloud uses these to discard duplicates.
@@ -167,7 +167,7 @@ The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on th
 
 ## 9. Local interface
 
-- **StamPLC screen:** SOC, runtime, load, charge sources, alarms, link status. Buttons change pages and silence the buzzer.
+- **StamPLC screen:** SOC, runtime, load, charge sources, alarms, link status. Buttons change pages, select the operating mode, and silence the buzzer.
 - **Local web page (decided):** small, read-only status page on the trailer WiFi. It keeps monitoring usable from a phone when LTE or the cloud is down. Cloudflare login does not apply here; anyone on the trailer WiFi can view it, so it shows power status only.
 
 ## 10. Cloud

@@ -56,3 +56,4 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-25 D2: 96-byte outage record. D3: one JSON message per backfilled record. D4: one 300 s record in storage. D5: status every 5 min and on change (owner)
 - 2026-12-25 D6: mode set at the StamPLC or from the dashboard (third inbound message). D7: events buffered. D8: `stale` state. D9: live samples at QoS 0 (owner)
 - 2026-12-25 D10: `counter_id`. D11: third-party packages allowed. D12: alarm starting values accepted; CLAUDE.md and MONITORING sections 5 and 8 edited. D13: Notecard rules kept (owner)
+- 2026-12-25 About 11 days of outage buffer accepted (1.5 MiB at 96 bytes); MONITORING sections 1, 6, and 9 edited (owner)
