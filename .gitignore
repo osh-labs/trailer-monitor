@@ -6,3 +6,10 @@ secrets.*
 *_secrets.*
 *.pem
 *.key
+__pycache__/
+*.p12
+*.pfx
+# Compiled firmware embeds credentials
+*.bin
+*.elf
+*.uf2
