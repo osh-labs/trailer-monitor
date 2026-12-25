@@ -120,13 +120,15 @@ Details: [CONTROL.md](CONTROL.md).
 |---|---|---|
 | 0. Survey | Identify models, document as-built wiring and the manual procedure, log trailer temperature and modem draw | Survey items in [DECISIONS.md](DECISIONS.md) closed |
 | 1. Bench | VE.Direct library extension; test SmartShunt with temperature sensor, Orion, SRNE; set the Orion's stored limits; relay behavior on reset | 7 days of valid data from all three devices; Orion holds its stored limit on a bench supply |
-| 2. Install and monitor | One installation: SmartShunt with temperature sensor, Orion XS (replaces the Renogy charger), Anderson inlet, StamPLC; cloud and alerts | 30 days in service, including a deliberate LTE outage; shore and vehicle charging verified within current and temperature limits |
-| 3. Limited control | Charger relay, vehicle inhibit, inverter remote, interlock, bypass, modem power cycle, heater, storage reserve | Interlock passes with forced bad commands; manual procedure works with the controller unpowered |
+| 2. Install and monitor | One installation: SmartShunt with temperature sensor, Orion XS (replaces the Renogy charger), Anderson inlet, StamPLC, charger relay; cloud and alerts; local charger rules (storage reserve, vehicle check, inverter check) | 30 days in service, including a deliberate LTE outage; shore and vehicle charging verified within current and temperature limits; one storage cycle held; shore charging works with the controller unpowered |
+| 3. Limited control | Remote charger command, inverter remote, interlock, bypass, modem power cycle, heater | Interlock passes with forced bad commands; manual procedure works with the controller unpowered |
 | 4. Automation | Mode-based rules, event reports, over-the-air update | One full SEM event with correct advisories and no unplanned shutdown |
 
-Monitoring comes before control so that the rules are based on measured behavior.
+Monitoring comes before control so that the rules are based on measured behavior. The one exception (decided 2026-12-25) is the charger relay, which is installed with the StamPLC in phase 2. In that phase the StamPLC switches it by local rules only; no remote command switches power equipment until phase 3. Details: [CONTROL.md](CONTROL.md), section 9.
 
-**Vehicle charging during phase 2:** the automatic vehicle inhibit does not exist until phase 3. Turn off the supply's 15 A switch before connecting a vehicle.
+**Vehicle charging during phase 2:** the firmware keeps the 40 A supply off while a vehicle feeds the Orion input. A vehicle connected while the supply is already on is not reliably detected; that risk is accepted. The 15 A switch remains the local off control.
+
+**Inverter during phase 2:** the firmware keeps the supply off while the inverter is commanded on. The wired interlock does not exist until phase 3, so the manual procedure remains the control.
 
 Software for phase 2 can start now; see the build order in [MONITORING.md](MONITORING.md).
 
@@ -137,7 +139,7 @@ These are risks introduced or affected by this project. Existing wiring limitati
 | Risk | Mitigation |
 |---|---|
 | Wrong Orion variant purchased | Specify Orion XS 12/12-50A explicitly |
-| Inverter powers the 40 A supply | Changeover-relay interlock plus inverter state sensing |
+| Inverter powers the 40 A supply | Phase 2: firmware rule and the manual procedure. Phase 3: changeover-relay interlock plus inverter state sensing |
 | Vehicle and supply connected together | Firmware check when supply is off; residual risk accepted |
 | Inverter started with a dead shore cord still connected | Local arm with cord-unplugged confirmation; no automatic start |
 | 40 A supply overloaded | Stored Orion limits set to supply-safe value |

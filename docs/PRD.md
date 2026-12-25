@@ -1,12 +1,12 @@
 # Product Requirements
 
-Status: draft 2 for owner review, 2026-12-25. Draft 2 records the owner's decision that the charger relay is installed together with the StamPLC. Nothing here is built.
+Status: draft 3 for owner review, 2026-12-25. The owner accepted Q2 (charger relay and its local rules in release 1); the design documents now match. Nothing here is built.
 
 This document states what the product must do and how each release is accepted. It does not repeat the designs. Each requirement names the document that holds the detail.
 
 How to review:
 
-1. Answer the eight items in section 1. They are the only places where this document needs a decision from you.
+1. Answer the open items in section 1. They are the only places where this document needs a decision from you.
 2. Skim the requirement tables in section 5. Read the Status column first: rows marked P or V are not yet settled.
 3. Check section 6. Those are the tests that close each release.
 
@@ -18,8 +18,8 @@ If this document and a design document disagree, that is an error to report, not
 
 | # | Item | Recommendation |
 |---|---|---|
-| Q1 | Is release 1 monitoring plus the charger relay (Q2), with the remaining control and automation as releases 2 and 3? Section 4 assumes this | Yes |
-| Q2 | Decided: the charger relay is installed with the StamPLC, in release 1. Not yet decided: what the relay does in release 1. Section 5 assumes three local rules and no remote command: (a) hold the storage reserve, (b) keep the supply off while a vehicle feeds the Orion, (c) keep the supply off while the inverter is commanded on | Accept (a) to (c). All are decisions made by the StamPLC from its own measurements. Remote charger on and off stays in release 2, with the command rules, roles, and audit record |
+| Q1 | Is release 1 monitoring plus the charger relay (Q2), with the remaining control and automation as releases 2 and 3? Section 4 assumes this | Yes. Implied by Q2; confirm |
+| Q2 | Accepted 2026-12-25. The charger relay is installed with the StamPLC in release 1 and is switched by three local rules: (a) hold the storage reserve, (b) keep the supply off while a vehicle feeds the Orion, (c) keep the supply off while the inverter is commanded on. Remote charger on and off stays in release 2 | Closed |
 | Q3 | Push provider | Pushover, after a check of price and limits |
 | Q4 | Text provider and sender registration | Start the registration now. Approval takes time. Release 1 can ship with push only and add text when approved |
 | Q5 | Who gets access besides the owner, and who may control (release 2)? | Decide before release 1 goes live. Names stay in Cloudflare, not in this repository |
@@ -84,7 +84,7 @@ These come from the fixed constraints. They are not open for change in this docu
 | SAF-6 | A controller reset never starts the inverter and never turns on the heater | D | CONTROL 3 |
 | SAF-7 | Control authority, highest first: protective devices; wired interlock and bypass; StamPLC rules; local user; cloud user. A lower level never overrides a higher one | D | VISION 4 |
 | SAF-8 | The Orion's stored current limit is set to a value that is safe for the 40 A supply (about 32 A). Firmware never depends on a temporary limit for that protection | D; value V | CONTROL 5 |
-| SAF-9 | The 40 A supply stays off while a vehicle feeds the Orion input. By firmware check from release 1 (Q2). The reverse case, a vehicle connected while the supply is already on, is an accepted risk | D; release P | CONTROL 5 |
+| SAF-9 | The 40 A supply stays off while a vehicle feeds the Orion input. By firmware check from release 1. The reverse case, a vehicle connected while the supply is already on, is an accepted risk | D | CONTROL 5 |
 | SAF-10 | The battery heater runs on shore power only, by wiring, and has a thermal cutoff that does not depend on the controller | D | CONTROL 7 |
 
 ### 5.2 Measurement and data (release 1)
@@ -146,16 +146,16 @@ These come from the fixed constraints. They are not open for change in this docu
 
 ### 5.7 Charger relay (release 1)
 
-The relay is installed in release 1 (decided). The rules below are the proposed use of it in release 1 (Q2).
+Decided 2026-12-25 (Q2). Design: CONTROL 9.
 
 | ID | Requirement | Status | Detail |
 |---|---|---|---|
 | CHG-1 | An external relay, in series with the existing 15 A switch, turns the 40 A supply on and off. With the relay coil off, or the controller failed, the supply is permitted, so shore charging works as it does now | D; relay rating V | CONTROL 3 |
-| CHG-2 | Storage mode holds the bank at 80% in summer and 90% in winter. Charging restarts 5 points lower. The season is a user setting | D; restart level P | CONTROL 8 |
-| CHG-3 | The supply stays off while a vehicle feeds the Orion input (SAF-9) | D; release P | CONTROL 5 |
-| CHG-4 | The supply stays off while the inverter is commanded on. This is a firmware rule only. The wired interlock (SAF-3) comes in release 2, and the manual procedure stays the control until then | P | CONTROL 2 |
-| CHG-5 | A relay decision never uses an unavailable or stale value. If SOC is not valid, the supply stays permitted | P | MONITORING 2 |
-| CHG-6 | The relay has minimum on and off times. Each change is reported as an event with its reason | P | CONTROL 3 |
+| CHG-2 | Storage mode holds the bank at 80% in summer and 90% in winter. Charging restarts 5 points lower. The season is a user setting | D; restart level P | CONTROL 8, 9 |
+| CHG-3 | The supply stays off while a vehicle feeds the Orion input (SAF-9) | D | CONTROL 5, 9 |
+| CHG-4 | The supply stays off while the inverter is commanded on. This is a firmware rule only. The wired interlock (SAF-3) comes in release 2, and the manual procedure stays the control until then | D | CONTROL 9 |
+| CHG-5 | A relay decision never uses an unavailable or stale value. If SOC is not valid, the supply stays permitted | P | CONTROL 9 |
+| CHG-6 | The relay has minimum on and off times. Each change is reported as an event with its reason | D; times P | CONTROL 9 |
 | CHG-7 | No battery heater exists in release 1. Below 0 °C the pack BMS blocks charging, and the reserve can fall until the bank warms. The reserve-low alarm reports it | D | CONTROL 7 |
 
 ### 5.8 Control (release 2)
@@ -228,7 +228,7 @@ Software steps M1 to M4 need no Victron hardware and no trailer access.
 | M4 | Firmware link and outage buffer | M2, M3 |
 | M5 | SmartShunt and Orion on the bench | Hardware; a tagged release of the VE.Direct library with SmartShunt and Orion XS support. That work is on an unmerged branch and is not yet tested on hardware |
 | M6 | SRNE reader | Survey: SRNE model and port |
-| M3 addition | Charger rules CHG-2 to CHG-6, tested against the simulator | Q2 |
+| M3 addition | Charger rules CHG-2 to CHG-6, tested against the simulator; relay state and event added to the message registry | M1 |
 | M7 | Installation, with the charger relay, and 30-day run | M4, M5, M6; survey: controller temperature, 40 A supply model and input current, what else the 15 A switch feeds; bench: relay state through reset |
 | Release 2 design | Interlock relay, bypass, heater | Survey: inverter model and remote circuit, AC circuit layout, pack models |
 
@@ -247,11 +247,9 @@ The full list is in [VISION.md](VISION.md), section 7. The ones most likely to c
 
 ## 9. Small errors found in the documents
 
-Found during this review. Not corrected here.
+Found during this review. The MONITORING wording is corrected; the other two remain.
 
 | Where | Error |
 |---|---|
-| MONITORING 5, first table row | Says "Normal and event". Decision D6 removed the "Normal" mode. Should read "Every mode except storage" |
 | plans/telemetry-m1/PLAN.md and PROGRESS.md | The integration branch named there was merged with PR 4. A new branch name is needed before the build starts |
 | README.md | The document table does not list TELEMETRY_PLAN.md. Slice S2 of the M1 plan adds it |
-| VISION 6; MONITORING, first line; CONTROL, first line; TELEMETRY_PLAN 3 (C7) and 13 (`storage_topup`) | They place the charger relay and the storage reserve in phase 3 and state that phase 2 has no control path. The decision in Q2 changes this. Update them after Q2 is answered |

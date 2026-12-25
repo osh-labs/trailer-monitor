@@ -1,6 +1,6 @@
 # Power Control Design
 
-Covers roadmap phase 3, plus the Orion stored limits, which are set on the bench in phase 1. Phase 2 has no control path.
+Covers roadmap phase 3, plus two earlier items: the Orion stored limits, which are set on the bench in phase 1, and the charger relay, which is installed in phase 2 and switched by local rules only (section 9). Phase 2 has no remote control path.
 
 Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual.
 
@@ -53,6 +53,7 @@ Limits:
 | R3 | LTE modem power cycle | Modem on |
 | R4 | Battery heater pilot | Heater off |
 
+- Phase 2 installs R2 and the external supply relay only. R1, R3, and R4 follow in phase 3.
 - A controller reset must never start the inverter.
 - With the controller dead, shore charging works as it does now. Inverter use requires the bypass in section 2.
 - The 40 A supply draws an estimated 5.5 A at 120 VAC (560 W output, 85% efficiency [A]), more with poor power factor, plus inrush. Use an external relay rated for at least 15 A at 120 VAC and for the supply's inrush, with a coil the StamPLC can drive.
@@ -155,16 +156,16 @@ Some Renogy packs heat themselves when charge current is available. Identify the
 
 Normal storage condition (decided): shore connected, solar disconnected, bank mostly charged and available as emergency backup power. Reserve target (decided): 80% in summer, 90% in winter. Storage mode is therefore a standby mode, not a shutdown mode.
 
-### Holding the reserve [P]
+### Holding the reserve (in phase 2; values [P])
 
 | Item | Value |
 |---|---|
 | Summer | Stop charging at 80%, restart at 75% [P] |
 | Winter | Stop charging at 90%, restart at 85% [P] |
 | Season setting | User setting, with a reminder; not automatic by date |
-| Cold weather | If a pack is below 5 °C, wait for warmer conditions until SOC is 5 points below the restart level; then heat and charge |
+| Cold weather | If a pack is below 5 °C, wait for warmer conditions until SOC is 5 points below the restart level; then heat and charge. Phase 2 has no heater: the pack BMS blocks charging at or below 0 °C, and the reserve can fall until the bank warms |
 | Expected cycle | One 5% top-up about every 1.5 to 3 days, about 45 min at 32 A [A: 5 to 10 W modem load] |
-| Full charge | Every 60 days, to synchronize the shunt SOC and balance cells |
+| Full charge | Every 60 days, to synchronize the shunt SOC and balance cells (phase 3) |
 | Season change, winter to summer | Hold charging off; the modem draws 10% in about 3 to 5 days |
 | Controller failure | Charger stays permitted; the bank charges fully rather than running down |
 
@@ -188,3 +189,21 @@ Estimates use 88% inverter efficiency, 12 W inverter idle draw, and a 10 W modem
 Starting the inverter in an outage still requires a person at the trailer, the shore cord unplugged, and the local arm button. After shore returns, charging back to the band is automatic once the inverter is off.
 
 Storage alerts are listed in [MONITORING.md](MONITORING.md).
+
+## 9. Charger relay in phase 2 (decided 2026-12-25)
+
+The charger relay is installed in the same step as the StamPLC. Until phase 3 the StamPLC switches it from its own measurements. No remote command switches it.
+
+| Rule | Detail |
+|---|---|
+| Storage reserve | In storage mode, hold the band in section 8. In every other mode the supply is permitted |
+| Vehicle check | Keep the supply off while the Orion reports input voltage with the supply off (section 5) |
+| Inverter check | Keep the supply off while the inverter is commanded on. Firmware only; the wired interlock of section 2 comes in phase 3 |
+| Data not valid | A decision never uses an unavailable or stale value. If SOC is not valid, the supply stays permitted [P] |
+| Failure | With the relay coil off, or the controller reset or dead, the supply is permitted. Shore charging then works as it does now |
+| Timing | Minimum on and off times [P]. Each change is reported with its reason |
+| Local off | The existing 15 A switch stays in series and always turns the supply off |
+
+- A mode change selects which rule applies. Setting storage mode from the dashboard therefore starts the reserve band, and leaving it permits a full charge. It cannot turn the supply on against the vehicle or inverter check.
+- "Charge to 100%" in phase 2: leave storage mode. The request with a 7-day expiry (section 8) is a remote command and comes in phase 3.
+- Before installation: bench-test the relay state through reset, crash, and brownout (HARDWARE section 5), and confirm the supply's input current and inrush and what else the 15 A switch feeds (DECISIONS section 3).

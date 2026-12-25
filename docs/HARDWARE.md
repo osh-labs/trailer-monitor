@@ -19,7 +19,8 @@ Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification o
 | External Anderson inlet | To add | Vehicle charging source; shares the Orion input |
 | SmartShunt temperature sensor (ASS000100000) | To add; ordered with the SmartShunt | Through the SmartShunt |
 | Battery heater, 120 VAC, with thermal cutoff | To add, phase 3 | Relay output |
-| External relays: interlock, charger, heater | To add, phase 3 | Relay outputs |
+| External charger relay for the 40 A supply | To add, phase 2, with the StamPLC | Relay output |
+| External relays: interlock, heater | To add, phase 3 | Relay outputs |
 | VE.Direct isolators, isolated AC sensing | To add | Digital inputs and UARTs |
 | M5Stack StamPLC (ESP32-S3) | To add | Controller |
 

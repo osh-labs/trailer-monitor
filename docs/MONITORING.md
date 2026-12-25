@@ -1,6 +1,6 @@
 # Monitoring Design
 
-Covers roadmap phase 2. The trailer accepts no command that changes power equipment in this phase.
+Covers roadmap phase 2. The trailer accepts no remote command that changes power equipment in this phase. The StamPLC does switch the charger relay by local rules (decided 2026-12-25); see [CONTROL.md](CONTROL.md), section 9.
 
 Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual.
 
@@ -73,7 +73,7 @@ Sample every second locally. Publish one-minute records with average, minimum, a
 
 | Condition | Publish interval [P] |
 |---|---|
-| Normal and event | 60 s |
+| Every mode except storage | 60 s |
 | Storage mode | 5 min |
 | Someone is watching the dashboard | 5 s, stopping 10 min after the last viewer request |
 | Alarm or state change | Immediately |
@@ -124,7 +124,7 @@ A final status message is sent at 10% SOC [P], because the modem runs from the s
 |---|---|
 | Shore lost | Pushed after 1 min; this may be the event the reserve exists for |
 | Reserve low | SOC more than 10 points below target; in addition to 40% and 25% |
-| Not charging (phase 3) | Charging requested, but no current after warming |
+| Not charging (phase 3, with the heater) | Charging requested, but no current after warming |
 | Trailer offline | 20 min, based on 5 min reporting |
 | SOC not synchronized | 75 days, to suit a full charge every 60 days |
 | No solar | Off, because solar is disconnected |
@@ -140,7 +140,7 @@ A final status message is sent at 10% SOC [P], because the modem runs from the s
 | Trust | Private certificate authority; server and device both present certificates | The broker port is public, so it refuses any client without a certificate |
 | Device login | Unique credential in device storage, entered locally | Nothing secret in this public repository or firmware image |
 | Permissions | Device writes its own topics only | Limits damage if the credential leaks |
-| Inbound messages | Live-view request, alarm thresholds, and operating mode (decided 2026-12-25) | No power control in phase 2. The mode changes reporting and alarms only |
+| Inbound messages | Live-view request, alarm thresholds, and operating mode (decided 2026-12-25) | No remote power command in phase 2. The mode changes reporting, alarms, and which local charger rule applies (CONTROL section 9) |
 
 The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on the device. Payloads carry a schema version so firmware and cloud can be updated separately.
 
@@ -207,10 +207,10 @@ Principles:
 |---|---|---|
 | M1 | Telemetry schema and simulated trailer data | Nothing; ready to start |
 | M2 | Cloud: broker, storage, dashboard, offline alert, using simulated data | M1 |
-| M3 | Firmware: snapshot, calculations, alarms, screen, with simulated devices | M1 |
+| M3 | Firmware: snapshot, calculations, alarms, screen, and the local charger rules, with simulated devices | M1 |
 | M4 | Firmware network link and outage buffer | M2, M3 |
 | M5 | SmartShunt and Orion on the bench | VE.Direct library release, hardware |
 | M6 | SRNE reader | SRNE model and port identified |
-| M7 | Trailer installation with SmartShunt, Orion, and Anderson inlet; 30-day run | M4, M5, M6 |
+| M7 | Trailer installation with SmartShunt, Orion, Anderson inlet, and charger relay; 30-day run | M4, M5, M6; relay reset behavior bench-tested; 40 A supply input current known |
 
 M1 to M4 need no Victron hardware or trailer access.
