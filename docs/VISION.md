@@ -176,7 +176,7 @@ Limits:
 | R1 | Interlock changeover | Charger permitted, inverter not commanded; a controller reset must never start the inverter |
 | R2 | Charger inhibit | Not inhibited |
 | R3 | LTE modem power cycle | Modem on |
-| R4 | Spare | To be decided |
+| R4 | Battery heater pilot, if adopted | Heater off |
 
 With the controller dead, shore charging therefore works as it does now. Inverter use requires the bypass described in 5.2.
 
@@ -243,7 +243,7 @@ Proposed starting thresholds, all configurable [A]:
 
 SOC should be cross-checked against voltage because shunt SOC drifts without full-charge synchronization. A partial-SOC storage target needs a periodic full charge for this reason.
 
-Charging below 0 degrees C must be blocked. The Orion has a low-temperature cutoff, but it needs battery temperature data. Whether the BMS and SRNE provide equivalent protection is unknown [V].
+Charging below 0 degrees C must be blocked. The Orion has a low-temperature cutoff, but it works only if another device, such as a SmartShunt with a temperature sensor, shares battery temperature. A StamPLC-controlled battery heater is under consideration; see MONITORING.md, section 11. Whether the BMS and SRNE provide equivalent protection is unknown [V].
 
 ## 7. Controller
 

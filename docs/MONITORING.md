@@ -46,14 +46,18 @@ Rules:
 - Every device is configured as *not installed*, *online*, or *lost*. The Orion can therefore be added later without false alarms.
 - The VE.Direct library reports each field as never received, valid, or unavailable, with an age. That state is carried through to the dashboard. An unavailable SOC is shown as unknown, never as 0%.
 
-### Recommended addition: battery temperature sensor
+### Battery temperature sensor (recommended)
 
-The SmartShunt has one auxiliary input that can read Victron's optional temperature sensor (ASS000100000). It would provide:
+The Orion XS does not measure battery temperature:
 
-- Battery temperature in telemetry and alarms
-- Temperature data for the Orion over Victron's Bluetooth network (VE.Smart Networking), which its low-temperature cutoff needs. Confirm during bench testing [V].
+- Its protocol document reports battery temperature as "not available", and its *estimated* battery temperature is the charger's own temperature.
+- Its manual states that the low-temperature cutoff works only when another device shares battery temperature, such as a SmartShunt on Victron's Bluetooth network (VE.Smart Networking).
 
-It does not protect against SRNE charging below 0 degrees C.
+Without a sensor, the Orion cutoff is therefore ineffective, and a battery heater has no measurement to control from.
+
+The SmartShunt accepts Victron's optional "Temperature sensor for BMV-712 Smart and BMV-702" (ASS000100000). It uses the shunt's single auxiliary input and mounts on the positive battery terminal. It provides temperature to the StamPLC over VE.Direct and to the Orion over Bluetooth.
+
+**Solar is a separate path.** The sensor does not stop SRNE charging below 0 degrees C. The SRNE protocol includes a battery temperature value and low-temperature protection flags, but whether the installed unit has a probe is unknown [V]. The battery's BMS may also block cold charging [V].
 
 ## 4. Derived values
 
@@ -119,31 +123,87 @@ The StamPLC evaluates alarms, so the display and buzzer work without internet. E
 
 ## 8. Link and security
 
+### Trailer to cloud
+
 | Item | Proposal [P] | Reason |
 |---|---|---|
 | Protocol | MQTT over TLS, started by the trailer | Works behind carrier NAT; ready for later commands |
 | Client | ESP-IDF MQTT client in the Arduino core | Supports acknowledged delivery (QoS 1) and TLS |
-| Broker trust | Private certificate authority for the device link | Device does not depend on public certificate changes |
+| Trust | Private certificate authority; server and device both present certificates | The broker port is public, so it refuses any client without a certificate |
 | Device login | Unique credential in device storage, entered locally | Nothing secret in this public repository or firmware image |
 | Permissions | Device writes its own topics only | Limits damage if the credential leaks |
 | Inbound messages | Live-view request and alarm thresholds only | No power control in phase 2 |
 
 Out-of-range thresholds are rejected on the device. Payloads carry a schema version so firmware and cloud can be updated separately.
 
+### Dashboard access (decided: Cloudflare authentication)
+
+- Cloudflare Access in front of the dashboard, with a list of approved email addresses and emailed one-time codes. No passwords to manage. The free plan covers up to 50 users.
+- Cloudflare Tunnel connects the server to Cloudflare, so the server has no public web port that bypasses the login.
+- The server also verifies Cloudflare's signed login token.
+- Access protects the website only. The trailer's MQTT connection uses its own certificates, as above.
+- Requires a domain managed in Cloudflare. The tunnel program also uses some of the server's 512 MB; measure it in step M2.
+- The list of approved addresses stays in Cloudflare, not in this repository.
+
+### Alert delivery (decided: push and text)
+
+| Level | Push | Text |
+|---|---|---|
+| Critical | Yes, repeating until acknowledged | Yes |
+| Warning, including trailer offline | Yes | Only if not acknowledged in 30 min [P] |
+| Information | Dashboard only | No |
+
+- Push: Pushover is proposed [P]. Its emergency level repeats until acknowledged. Confirm price and limits before choosing.
+- Text: US carriers require sender registration, either a verified toll-free number or 10DLC. Start this early; approval may take time and can require business details.
+- Both channels run from the server. The external uptime check must notify by its own route.
+
 ## 9. Local interface
 
 - **StamPLC screen:** SOC, runtime, load, charge sources, alarms, link status. Buttons change pages and silence the buzzer.
-- **Local web page [P]:** small, read-only status page on the trailer WiFi. It keeps monitoring usable from a phone when LTE or the cloud is down.
+- **Local web page (decided):** small, read-only status page on the trailer WiFi. It keeps monitoring usable from a phone when LTE or the cloud is down. Cloudflare login does not apply here; anyone on the trailer WiFi can view it, so it shows power status only.
 
 ## 10. Cloud
 
-- Mosquitto, one small service, SQLite, and a static dashboard, as in VISION.md.
+- Mosquitto, one small service, SQLite, a static dashboard, and the Cloudflare tunnel program.
 - One-minute history is about 525,000 rows per year, estimated at 100 to 200 MB [A]. No early need to thin data.
 - Dashboard views: now, 24 h / 7 d / 30 d trends, alarms, device health, event reports.
 - **Event report:** start and stop an event, then get energy used, average and peak load, solar contribution, and SOC at start and end. Event names and schedules stay in the database, not in this repository.
 - An external uptime check watches the server itself. Otherwise a failed server looks the same as no alarms.
 
-## 11. Firmware structure
+## 11. Battery heater (under consideration)
+
+A StamPLC-controlled heat pad is useful mainly because LiFePO4 must not be *charged* below 0 degrees C. Discharge is normally permitted at lower temperatures; check the battery's data sheet [V]. Heating is therefore needed only when charging is wanted, not all winter.
+
+### Sizing estimate [A]
+
+| Quantity | Estimate | Basis |
+|---|---|---|
+| Heat to warm the bank | about 15 Wh per degree C | 55 kg at 1.0 kJ/kg-K |
+| Warm by 10 degrees C | about 150 Wh, or 2% of the bank | No heat loss |
+| 60 W pad | about 4 degrees C per hour, 5 A | No heat loss; insulation matters |
+| 100 W pad | about 6.5 degrees C per hour, 8.3 A | No heat loss |
+
+A 60 W pad is already at the 5 A StamPLC relay limit. Use an external DC-rated relay, piloted by R4.
+
+### Control rules [P]
+
+- Heat when the battery is below 3 degrees C **and** a charging source is available. Stop at 8 degrees C.
+- Do not heat below a minimum SOC, proposed 30%, unless the 40 A supply is charging.
+- Turn off if battery temperature is missing or older than 60 s, after a maximum run time, or if temperature does not rise as expected.
+- Relay open means heater off, so a dead controller cannot leave it commanded on.
+- Automatic local function. Remote users may disable it, but cannot force it on.
+
+### Independent protection
+
+A welded relay or software fault could leave the pad on. The pad circuit needs its own fuse and a thermal cutoff mounted at the pad, wired in series and independent of the StamPLC. The pad must be suitable for battery contact.
+
+### Check first
+
+Some LiFePO4 batteries include a heater or a low-temperature charge block. Either could change or remove the need for this. The heater does not stop solar charging while the bank is still cold, so SRNE or BMS protection is still required.
+
+This is a control function, so it belongs in phase 4. The temperature sensor belongs in phase 2, because one winter of data will show whether the heater is needed.
+
+## 12. Firmware structure
 
 | Part | Responsibility |
 |---|---|
@@ -156,11 +216,11 @@ Out-of-range thresholds are rejected on the device. Payloads carry a schema vers
 
 Network work runs separately from device reading. A watchdog restarts a stalled controller, and the reset reason is reported.
 
-## 12. Build order
+## 13. Build order
 
 | Step | Content | Depends on |
 |---|---|---|
-| M1 | Telemetry schema and simulated trailer data | Decisions in section 13 |
+| M1 | Telemetry schema and simulated trailer data | Decisions in section 14 |
 | M2 | Cloud: broker, storage, dashboard, offline alert, using simulated data | M1 |
 | M3 | Firmware: snapshot, calculations, alarms, screen, with simulated devices | M1 |
 | M4 | Firmware network link and outage buffer | M2, M3 |
@@ -170,17 +230,27 @@ Network work runs separately from device reading. A watchdog restarts a stalled 
 
 M1 to M4 need no Victron hardware or trailer access.
 
-## 13. Decisions needed
+## 14. Decisions
 
-1. Alert channel: phone push, text message, or email?
-2. Who gets dashboard access, and do event staff need it?
-3. Is the local web page part of the first release?
-4. Add the battery temperature sensor to the SmartShunt order?
-5. Are the alarm levels in section 7 reasonable starting points?
+Decided 2026-12-25: Cloudflare authentication for the dashboard; push and text alerts; read-only local status page in the first release.
 
-## 14. Sources
+Open:
+
+1. Add the temperature sensor to the SmartShunt order? Recommended; required if the heater goes ahead.
+2. Which domain in Cloudflare will host the dashboard? Do not record it here.
+3. Text sender: is there an existing registered business texting number or account to reuse?
+4. Are the alarm levels in section 7 reasonable starting points?
+5. Battery make and model, for the heater, low-temperature, and voltage limits.
+
+## 15. Sources
 
 Retrieved 2026-12-25, in addition to the sources in VISION.md.
 
 - [VE.Direct Protocol 3.34](https://www.victronenergy.com/upload/documents/VE.Direct-Protocol-3.34.pdf): Text fields by device, 1 s interval, multiple blocks, `---` for unavailable values
 - [VE.Direct library](https://github.com/osh-labs/VE.Direct_mppt_arduino): SmartShunt and Orion XS work in progress; field validity and age design
+- [Orion XS HEX protocol](https://www.victronenergy.de/upload/documents/Orion-XS-HEX-protocol.pdf): battery temperature not available; estimate is charger temperature
+- [Orion XS 12/12-50A manual](https://www.victronenergy.com/media/pg/Orion_XS_12-12-50A_DC-DC_battery_charger/en/operation,-configuration-and-monitoring.html): low-temperature cutoff needs shared battery temperature
+- [SmartShunt manual, interfacing](https://www.victronenergy.com/media/pg/SmartShunt/en/interfacing.html): temperature sharing with the optional sensor
+- [Cloudflare plans](https://www.cloudflare.com/plans/sase-zero-trust.md) and [one-time PIN](https://developers.cloudflare.com/cloudflare-one/identity/one-time-pin/)
+- [Pushover receipts](https://pushover.net/api/receipts): repeat and acknowledgement
+- [Twilio toll-free registration change](https://www.twilio.com/en-us/changelog/business-registration-numbers-required-for-toll-free-messaging-p): sender registration requirement
