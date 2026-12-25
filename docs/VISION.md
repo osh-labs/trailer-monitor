@@ -20,7 +20,8 @@ This project adds remote monitoring and limited control to the existing trailer 
 - All outlets must work from either shore or inverter power.
 - The 40 A supply is hardwired and shares the Orion input with the Anderson inlet.
 - The 40 A supply is fed directly from shore. The charger/inverter interlock is required.
-- The inverter has a wired remote switch and no internal transfer switch. Its own protection prevents it from turning on when shore power is connected.
+- The 40 A supply is currently switched by a 15 A switch. A relay will be added.
+- The inverter has a wired SPST remote switch and no internal transfer switch. Its own protection prevents it from turning on when shore power is connected.
 - No unattended remote inverter start. Starting requires a local momentary arm.
 - The Orion is the only 12 V charger apart from solar. No separate AC battery charger.
 - The existing wiring has known limitations. They are accepted, managed by trained users and administrative controls, and outside this project's scope.
@@ -59,7 +60,7 @@ The system should answer, from anywhere: How much energy is left? How long will 
 | Item | Status | Data path |
 |---|---|---|
 | 500 Ah 12 V LiFePO4 bank | Existing | SmartShunt; BMS data link unknown [V] |
-| Renogy 1000 W inverter | Existing | Wired remote switch; no internal transfer switch; exact model to be read from the label |
+| Renogy 1000 W inverter | Existing | Wired SPST remote switch; no internal transfer switch; exact model to be read from the label |
 | SRNE solar controller, up to 600 W PV | Existing | Modbus RTU, 9600 8N1; RS232 or RS485 depends on model [V] |
 | 120 VAC to 12 VDC supply, 40 A | Existing | None; hardwired; AC side switched |
 | Renogy DC-DC charger | To be removed | None |
@@ -129,9 +130,9 @@ A lower level can never override a higher one.
 |---|---|
 | Shore/inverter transfer | Trained user, existing manual procedure |
 | Vehicle connection | Trained user |
-| 40 A supply on/off | StamPLC, with local bypass |
+| 40 A supply on/off | StamPLC relay in series with the existing 15 A switch |
 | Inverter off | StamPLC, remote or local, plus the existing wired switch |
-| Inverter on | Person at the trailer, through the existing switch or the arm button |
+| Inverter on | Person at the trailer: existing switch on, then arm button |
 | Orion on/off and current reduction | StamPLC over VE.Direct |
 | Status, advisories, history | StamPLC and cloud |
 
@@ -142,18 +143,30 @@ Two rules:
 1. **Charger off while the inverter runs.** Prevents the inverter from powering the supply that charges its own battery.
 2. **No inverter start while the AC circuit is energized.** Adds a layer to the inverter's own protection.
 
-Proposed implementation: one external changeover relay with positions "charger permitted" and "inverter permitted", so both cannot be commanded at once, whatever the firmware does. A second channel can inhibit the charger, giving a both-off state for storage.
+Proposed implementation: one external changeover relay and the two existing switches, which stay in place as local off controls.
+
+| Load | Path to turn on | Result |
+|---|---|---|
+| 40 A supply | Existing 15 A switch closed **and** relay in "charger" position | Either one can turn it off |
+| Inverter | Existing SPST remote switch closed **and** relay in "inverter" position | Either one can turn it off |
+
+One relay cannot be in both positions, so the two loads cannot be commanded on together, whatever the firmware does. A second channel can inhibit the charger, giving a both-off state for storage.
+
+The inverter relay contact must be in series with the SPST switch. In parallel, a closed switch would defeat remote off.
 
 Limits:
 
-- The existing wired switch can start the inverter without the StamPLC. The system must detect a running inverter and drop the charger. On a common AC circuit, voltage alone cannot tell shore from inverter, so detection needs inverter-specific evidence: remote-switch state, inverter output current, or SmartShunt load change.
+- If the inverter has its own power button, that button may bypass the remote circuit [V].
+- The SPST switch must be left on for an armed start to work. A closed control circuit shows that the inverter is commanded on, not that it is producing AC.
+- With the controller dead, the relay rests in "charger" position and the inverter is unavailable. The bypass must restore it, and must keep the charger off while it does.
+
 - **A dead AC circuit does not prove shore is unplugged.** After a utility outage the cord may still be connected, and starting the inverter would energize it. The arm step must include a "shore cord unplugged" confirmation.
 - The inverter's built-in protection is known to block a start with shore connected. Its response when shore is plugged in while it is already running is unknown [V]. The existing procedure (inverter off first) remains the control.
-- Whether the wired switch is maintained or momentary is unknown [V]. This sets how the relay connects and whether output feedback is mandatory.
+- The voltage and current on the SPST switch circuit must be measured before selecting the relay contact [V]. The switch is assumed to be maintained, not momentary [A].
 
 ### 5.3 Relay loading
 
-- The 40 A supply draws an estimated 5.5 A at 120 VAC (560 W output, 85% efficiency [A]), more with poor power factor, plus inrush. This exceeds the 5 A StamPLC contact rating. Use an external relay or contactor rated for the load.
+- The 40 A supply draws an estimated 5.5 A at 120 VAC (560 W output, 85% efficiency [A]), more with poor power factor, plus inrush. This exceeds the 5 A StamPLC contact rating. Use an external relay or contactor rated for at least 15 A at 120 VAC and for the supply's inrush, with a coil the StamPLC can drive.
 - The inverter is switched through its remote input, not by breaking its DC feed.
 
 | Channel | Proposed use | De-energized state |
@@ -163,7 +176,7 @@ Limits:
 | R3 | LTE modem power cycle | Modem on |
 | R4 | Spare | To be decided |
 
-With the controller dead, shore charging therefore works as it does now, and the inverter's own switch still works.
+With the controller dead, shore charging therefore works as it does now. Inverter use requires the bypass described in 5.2.
 
 StamPLC relays sit behind an I2C I/O expander. Their state through controller reset, crash, and brownout is not documented on the product page and must be bench-tested before connection to real loads.
 
@@ -337,7 +350,7 @@ These are risks introduced or affected by this project. Existing wiring limitati
 Survey items that shape the control design:
 
 1. Confirm that shore, inverter output, outlets, and the 40 A supply feed share one AC circuit.
-2. Inverter model from its label, and whether its wired remote switch is maintained or momentary.
+2. Inverter model from its label, voltage and current on the SPST remote circuit, and whether a power button on the unit bypasses that circuit.
 3. Inverter response if shore is connected while it is running. Get this from the manual or Renogy support; do not test it on the installed system.
 4. Best evidence that the inverter is running: remote-switch signal, output current sensor, or SmartShunt data.
 
