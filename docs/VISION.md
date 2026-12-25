@@ -61,7 +61,7 @@ The system should answer, from anywhere: How much energy is left? How long will 
 
 | Item | Status | Data path |
 |---|---|---|
-| 500 Ah 12 V LiFePO4 bank, Renogy 100 Ah packs in parallel, each with a BMS | Existing | SmartShunt; pack model and data port unknown [V] |
+| 500 Ah 12 V LiFePO4 bank, Renogy 100 Ah packs in parallel, each with a BMS | Existing | SmartShunt; four packs have RS485, one does not; models unknown [V] |
 | Renogy 1000 W inverter | Existing | Wired SPST remote switch; no internal transfer switch; exact model to be read from the label |
 | SRNE solar controller, up to 600 W PV | Existing | Modbus RTU, 9600 8N1; RS232 or RS485 depends on model [V] |
 | 120 VAC to 12 VDC supply, 40 A | Existing | None; hardwired; AC side switched |
@@ -176,7 +176,7 @@ Limits:
 | R1 | Interlock changeover | Charger permitted, inverter not commanded; a controller reset must never start the inverter |
 | R2 | Charger inhibit | Not inhibited |
 | R3 | LTE modem power cycle | Modem on |
-| R4 | Battery heater pilot, if adopted | Heater off |
+| R4 | Battery heater pilot (120 VAC, shore only) | Heater off |
 
 With the controller dead, shore charging therefore works as it does now. Inverter use requires the bypass described in 5.2.
 
@@ -243,7 +243,7 @@ Proposed starting thresholds, all configurable [A]:
 
 SOC should be cross-checked against voltage because shunt SOC drifts without full-charge synchronization. A partial-SOC storage target needs a periodic full charge for this reason.
 
-Charging below 0 degrees C must be blocked. The Orion has a low-temperature cutoff, but it works only if another device, such as a SmartShunt with a temperature sensor, shares battery temperature. A StamPLC-controlled battery heater is under consideration; see MONITORING.md, section 11. Whether the BMS and SRNE provide equivalent protection is unknown [V].
+Charging below 0 degrees C must be blocked. The Orion has a low-temperature cutoff, but it works only if another device, such as a SmartShunt with a temperature sensor, shares battery temperature. A StamPLC-controlled 120 VAC battery heater, powered from shore only, is planned for charging in cold storage; see MONITORING.md, section 11. Whether the BMS and SRNE provide equivalent protection is unknown [V].
 
 ## 7. Controller
 
@@ -327,7 +327,7 @@ A Victron Cerbo GX with the VRM portal would cover SmartShunt and Orion XS monit
 | 1. Bench | Extend VE.Direct library; test SmartShunt, Orion, SRNE, and relay behavior on reset | 7 days of valid data from all three devices |
 | 2. Monitor only | Install shunt and StamPLC; local display, cloud, alerts | 30 days in service, including a deliberate LTE outage |
 | 3. DC charging | Orion XS, Anderson inlet, supply inhibit when a vehicle is connected | Shore and vehicle charging verified within current and temperature limits |
-| 4. Limited control | Charger relay, inverter remote, interlock, bypass, transfer advisories | Interlock passes with forced bad commands; current manual procedure works with the controller unpowered |
+| 4. Limited control | Charger relay, inverter remote, interlock, bypass, transfer advisories, battery heater | Interlock passes with forced bad commands; current manual procedure works with the controller unpowered |
 | 5. Automation | Modes, SOC rules, event reports, OTA | One full SEM event with correct advisories and no unplanned shutdown |
 
 Monitoring comes before control so that the rules are based on measured behavior. Phases 2 and 3 can swap if the Orion is needed sooner.
@@ -360,7 +360,7 @@ Survey items that shape the control design:
 Facts to collect:
 
 5. Exact SRNE model and its communication port
-6. Exact Renogy 100 Ah pack model: low-temperature protection, built-in heating, and data port
+6. Exact Renogy 100 Ah pack model: low-temperature protection and built-in heating
 7. 40 A supply model, input current, and voltage setting
 8. LTE modem model, measured power draw, and data plan limit
 9. Largest expected vehicle cable length and alternator capacity

@@ -57,13 +57,13 @@ Without a sensor, the Orion cutoff is therefore ineffective, and a battery heate
 
 The SmartShunt accepts Victron's optional "Temperature sensor for BMV-712 Smart and BMV-702" (ASS000100000). It uses the shunt's single auxiliary input and mounts on the positive battery terminal. It provides temperature to the StamPLC over VE.Direct and to the Orion over Bluetooth.
 
-The sensor reads one pack. Mount it on the pack expected to be coldest.
+The sensor reads one pack. Mount it on the pack that has no data port; the other four may report their own temperatures.
 
 The sensor does not control solar charging. Cold protection on that path depends on the pack BMS; see below.
 
 ### Battery bank: five parallel packs
 
-The bank is made of Renogy 100 Ah packs, each with its own BMS. Five packs are inferred from the 500 Ah total. The exact model is not yet known [V]. Limits below come from two Renogy 12 V 100 Ah manuals, the Smart self-heating (RBT100LFP12SH) and the Core Mini self-heating:
+The bank is made of Renogy 100 Ah packs, each with its own BMS. Four have RS485 ports and one does not, so at least two models are in use. Exact models are not yet known [V]. Limits below come from two Renogy 12 V 100 Ah manuals, the Smart self-heating (RBT100LFP12SH) and the Core Mini self-heating:
 
 | Item | Smart | Core Mini |
 |---|---|---|
@@ -78,7 +78,22 @@ Consequences:
 - If the installed model has the same protection, cold charging is already blocked from every source, including solar.
 - Current is not a concern: about 89 A at full inverter load is about 18 A per pack.
 - **One pack can disconnect without an obvious sign.** The shunt sees only the total. If one BMS trips, the bank loses 20% of its capacity, but SOC and runtime still assume 500 Ah.
-- If the packs have RS485 ports, per-pack data would detect this directly and might share the SRNE's bus [V]. Otherwise, detect it indirectly: voltage lower than expected for the SOC and load, or less energy than expected between full charges. The indirect method is slow and gives a warning, not proof.
+- Mixed models may have different protection limits and share current unequally. Use the most restrictive limits of the models installed.
+
+### Inferring pack condition
+
+| Method | Covers | Phase |
+|---|---|---|
+| **A. Bank-level inference.** Compare voltage with SOC and load, and energy delivered with energy expected | Whole bank; slow; cannot identify the pack | First release |
+| **B. Read four, infer the fifth.** Read each ported pack over RS485; fifth pack current = shunt current - sum of the other four | Each pack; quick when current is flowing | Later, after a bench test |
+
+For method B, a pack near zero current while the others each carry several amps is suspect. The result is not valid at low current, where measurement errors dominate.
+
+Method B feasibility:
+
+- Community projects have read Renogy packs over RS485 Modbus at 9600 baud. No official register map was found, so it needs a bench test on these packs [V].
+- The packs link to each other through their RS485 ports. Reading them must not disturb that link, and each needs its own address [V]. Read only; never write to a pack.
+- The SRNE uses the same speed and could share the bus if it has RS485. If it has RS232 only, use an RS232-to-RS485 converter, because the controller has no fourth serial port.
 
 ## 4. Derived values
 
@@ -134,7 +149,7 @@ The StamPLC evaluates alarms, so the display and buzzer work without internet. E
 | Battery hot | Above 45 C | Below 42 C | Critical |
 | Enclosure hot | Above 40 C (StamPLC limit) | Below 37 C | Warning |
 | Device lost | No valid data for 60 s | 60 s of valid data | Warning |
-| Possible pack offline | Pack data lost, or voltage and SOC disagree [method to be developed] | Data agrees | Warning |
+| Possible pack offline | Bank inference (method A), later per-pack current (method B); levels to be set from recorded data | Data agrees | Warning |
 | Device fault | Shunt, Orion, or SRNE reports a fault | Fault clears | By fault |
 | No solar | Under 100 Wh by local sunset | Next day | Information |
 | SOC not synchronized | 14 days since full charge | Full charge | Information |
@@ -192,47 +207,56 @@ Out-of-range thresholds are rejected on the device. Payloads carry a schema vers
 - **Event report:** start and stop an event, then get energy used, average and peak load, solar contribution, and SOC at start and end. Event names and schedules stay in the database, not in this repository.
 - An external uptime check watches the server itself. Otherwise a failed server looks the same as no alarms.
 
-## 11. Battery heater (under consideration)
+## 11. Battery heater (shore power only)
 
-LiFePO4 must not be *charged* below 0 degrees C. The Renogy manuals reviewed show the BMS blocking this, and permitting discharge down to -20 degrees C. If the installed packs do the same, the heater is not a safety item. Its value is keeping solar and shore charging available in cold weather.
+Purpose (decided): warm the bank so it can be charged from shore while the trailer is stored in low temperatures. The heater runs on 120 VAC and only on shore power. It never uses battery energy.
+
+The Renogy manuals reviewed show the BMS blocking charge at or below 0 degrees C and restoring it at 5 degrees C. The heater therefore makes charging possible; it is not what protects the cells.
+
+### Shore-only by wiring
+
+The inverter feeds the same AC circuit, so "AC present" does not mean "shore present". Feed the heater from the branch that is live only when the interlock relay is in the "charger" position. The inverter cannot be commanded on in that position, so it cannot power the heater.
+
+Take the feed ahead of the separate charger-inhibit contact, so the heater can run before charging starts. Drive it through its own external relay, piloted by R4. This keeps 120 VAC out of the controller enclosure and leaves the heater off if the controller fails.
 
 ### Sizing estimate [A]
 
 | Quantity | Estimate | Basis |
 |---|---|---|
 | Heat to warm the bank | about 15 Wh per degree C | 55 kg at 1.0 kJ/kg-K |
-| Warm by 10 degrees C | about 150 Wh, or 2% of the bank | No heat loss |
-| 60 W pad | about 4 degrees C per hour, 5 A | No heat loss; insulation matters |
-| 100 W pad | about 6.5 degrees C per hour, 8.3 A | No heat loss |
+| Warm from -10 to 8 degrees C | about 270 Wh | No heat loss |
+| Time with a 150 W heater | about 2 h, longer in practice | No heat loss; insulation matters |
+| Current at 120 VAC | about 1.3 A | 150 W |
 
-A 60 W pad is already at the 5 A StamPLC relay limit. Use an external DC-rated relay, piloted by R4.
+The heater adds to the 40 A supply's estimated 5.5 A or more. Check the total against the existing 15 A switch if both share it.
 
-### Control rules [P]
+### Sequence [P]
 
-- Heat when the battery is below 3 degrees C **and** a charging source is available. Stop at 8 degrees C.
-- Do not heat below a minimum SOC, proposed 30%, unless the 40 A supply is charging.
-- Turn off if battery temperature is missing or older than 60 s, after a maximum run time, or if temperature does not rise as expected.
-- Relay open means heater off, so a dead controller cannot leave it commanded on.
-- Automatic local function. Remote users may disable it, but cannot force it on.
+1. Charging is wanted: SOC is below the storage target, or a user requests a charge.
+2. Shore is present and the inverter is off.
+3. If any known pack temperature is below 5 degrees C, hold the 40 A supply off and heat to 8 degrees C.
+4. Start charging. Reheat as needed to stay above 5 degrees C.
+5. When charging ends, turn off both. Do not keep the bank warm between charges.
 
-### Independent protection
+The user requests a *charge*, locally or remotely. There is no direct remote command to turn on the heater.
 
-A welded relay or software fault could leave the pad on. The pad circuit needs its own fuse and a thermal cutoff mounted at the pad, wired in series and independent of the StamPLC. The pad must be suitable for battery contact.
+Stop and raise an alarm if temperature is missing or older than 60 s, does not rise as expected, or a maximum run time is reached.
 
-### Check first: do the packs already heat themselves?
+### Unattended operation
 
-Renogy sells 100 Ah packs with and without built-in heating. If these have it, an external pad may be unnecessary. Built-in heating needs charge current in every pack:
+The heater will run in storage with nobody present, so protection must not depend on the StamPLC:
 
-| Model type | Needed for five packs | 40 A supply through Orion, about 32 A |
-|---|---|---|
-| Smart self-heating | Above 20 A total | Enough |
-| Core Mini self-heating | Above 50 A total | Not enough alone |
+- A thermal cutoff at the heater, wired in series, that works even if the relay sticks on
+- Correct overcurrent and ground-fault protection for the branch
+- A listed heater suitable for battery contact, with low surface temperature and even coverage of all five packs
 
-Winter solar alone may not meet either figure.
+Place the temperature measurement away from the heater surface. Otherwise it reads the heater, not the cells.
 
-If an external pad is used, all five packs need even heating. The BMS restores charging at 5 degrees C, so the 8 degree C stop point is suitable.
+### Built-in pack heating
 
-This is a control function, so it belongs in phase 4. The temperature sensor belongs in phase 2, because one winter of data will show whether the heater is needed.
+Some Renogy packs heat themselves when charge current is available. Identify the models first. With mixed models, some packs may have it and others not.
+
+This is a control function and belongs in phase 4. The temperature sensor belongs in phase 2.
 
 ## 12. Firmware structure
 
@@ -269,9 +293,11 @@ Also decided: alarm levels in section 7 as starting points; an existing Cloudfla
 
 Open:
 
-1. Exact Renogy pack model. This decides built-in heating, per-pack data, and confirmed limits.
-2. Add the temperature sensor to the SmartShunt order? Recommended; required for an external heater.
+1. Exact models of the Renogy packs: the four with RS485 ports and the one without.
+2. Add the temperature sensor to the SmartShunt order? Recommended; required for the heater.
 3. Text provider, and who completes the sender registration.
+
+Also decided: the battery heater is 120 VAC, shore power only, for charging in cold storage.
 
 ## 15. Sources
 
@@ -286,3 +312,4 @@ Retrieved 2026-12-25, in addition to the sources in VISION.md.
 - [Pushover receipts](https://pushover.net/api/receipts): repeat and acknowledgement
 - [Twilio toll-free registration change](https://www.twilio.com/en-us/changelog/business-registration-numbers-required-for-toll-free-messaging-p): sender registration requirement
 - [Renogy RBT100LFP12SH manual](https://www.mygenerator.com.au/assets/files/RBT100LFP12SH_Manual.pdf) and [Core Mini self-heating manual](https://eu.renogy.com/cdn/shop/files/12V_100Ah_Self-Heating_Mini_Battery_UM.pdf): BMS limits and heating; the installed model may differ
+- Community work on Renogy pack RS485 data, unofficial: [renogy-smart-battery](https://github.com/Grmume/renogy-smart-battery), [ESPHome configuration](https://community.home-assistant.io/t/esphome-renogy-smart-battery-12v-100ah-configuration/580609)
