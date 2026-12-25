@@ -1,7 +1,7 @@
 # PROGRESS: telemetry format and trailer simulator (M1)
 
 Plan: docs/plans/telemetry-m1/PLAN.md
-Integration branch: claude/beautiful-clarke-owyzve   Base: main
+Integration branch: set at build start   Base: main
 Updated: 2026-12-25 by planner (skeleton only; the orchestrator owns this file from the first dispatch)
 Current wave: 0 of 5   Max parallel: 3
 

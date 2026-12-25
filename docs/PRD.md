@@ -1,12 +1,12 @@
 # Product Requirements
 
-Status: draft 3 for owner review, 2026-12-25. The owner accepted Q2 (charger relay and its local rules in release 1); the design documents now match. Nothing here is built.
+Status: draft 4, 2026-12-25. All owner decisions are recorded (section 1) and the design documents match. Nothing here is built.
 
 This document states what the product must do and how each release is accepted. It does not repeat the designs. Each requirement names the document that holds the detail.
 
 How to review:
 
-1. Answer the open items in section 1. They are the only places where this document needs a decision from you.
+1. Section 1 lists your decisions. Check that each is recorded as you meant it.
 2. Skim the requirement tables in section 5. Read the Status column first: rows marked P or V are not yet settled.
 3. Check section 6. Those are the tests that close each release.
 
@@ -14,18 +14,24 @@ Status codes: **D** decided by the owner. **P** proposed, not yet confirmed. **V
 
 If this document and a design document disagree, that is an error to report, not a choice to make. The fixed constraints in [VISION.md](VISION.md), section 3, win in every case.
 
-## 1. Items for the owner
+## 1. Owner decisions (all answered 2026-12-25)
 
-| # | Item | Recommendation |
+| # | Item | Decision |
 |---|---|---|
-| Q1 | Is release 1 monitoring plus the charger relay (Q2), with the remaining control and automation as releases 2 and 3? Section 4 assumes this | Yes. Implied by Q2; confirm |
-| Q2 | Accepted 2026-12-25. The charger relay is installed with the StamPLC in release 1 and is switched by three local rules: (a) hold the storage reserve, (b) keep the supply off while a vehicle feeds the Orion, (c) keep the supply off while the inverter is commanded on. Remote charger on and off stays in release 2 | Closed |
-| Q3 | Push provider | Pushover, after a check of price and limits |
-| Q4 | Text provider and sender registration | Start the registration now. Approval takes time. Release 1 can ship with push only and add text when approved |
-| Q5 | Who gets access besides the owner, and who may control (release 2)? | Decide before release 1 goes live. Names stay in Cloudflare, not in this repository |
-| Q6 | The values marked P in section 5 (for example: text after 30 min without acknowledgement, final message at 10% SOC, arm window of 5 min, inverter shutdown at 20% SOC, restart of charging 5 points below the storage target) | Accept all as starting values, to be tuned from recorded data |
-| Q7 | Pack-offline alarm. Release 1 records the data to design it, but raises no alarm, because no level can be set without real data | Accept. Set the levels after the 30-day run |
-| Q8 | Trailer survey ([DECISIONS.md](DECISIONS.md), section 3). It blocks the SRNE reader, the installation, and the control design. It does not block M1 to M4 | Do the survey while the software for M1 to M4 is built |
+| Q1 | Release split | Release 1 is monitoring plus the charger relay. Remote control is release 2. Automation is release 3 |
+| Q2 | Charger relay | Installed with the StamPLC in release 1. Switched by three local rules: hold the storage reserve; supply off while a vehicle feeds the Orion; supply off while the inverter is commanded on. Remote charger on and off is release 2 |
+| Q3 | Push provider | Pushover. Check price and limits before M2 goes live |
+| Q4 | Text alerts | Push first. Text is added when sender registration is approved. The owner starts the registration now |
+| Q5 | Dashboard access | Owner only at launch. View and control roles are still built |
+| Q6 | Proposed values | All accepted as starting values, to be tuned from recorded data |
+| Q7 | Pack-offline alarm | None in release 1. Levels are set after the 30-day run |
+| Q8 | Trailer survey | Done in parallel with M1 to M4 |
+| Q9 | Remote mode change | Allowed in release 1, including to and from storage, although it changes which charger rule applies |
+| Q10 | 60-day full charge in storage | Release 2. In release 1, the owner leaves storage mode by hand when the "SOC not synchronized" notice appears |
+| Q11 | Trailer link security | MQTT over TLS, certificates on both sides, device credential entered at the device |
+| Q12 | Release 1 relay channel | R2 (coil off = supply permitted) and one external supply relay. R1, R3, and R4 follow in release 2 |
+
+Open actions for the owner: start text sender registration; do the trailer survey ([DECISIONS.md](DECISIONS.md), section 3); give the go-ahead for M1.
 
 ## 2. Product
 
@@ -100,7 +106,7 @@ These come from the fixed constraints. They are not open for change in this docu
 | MON-7 | During a link outage, keep records and events on the controller for about 11 days (about 56 days in storage mode). Send them after the link returns. The cloud keeps no duplicates | D | TELEMETRY_PLAN 9 |
 | MON-8 | Energy totals and the operating mode survive a restart | D | TELEMETRY_PLAN 7 |
 | MON-9 | The operating mode is set at the StamPLC or from the dashboard. In release 1 it changes reporting and alarms only | D | TELEMETRY_PLAN 7 |
-| MON-10 | Record the data needed to detect a disconnected battery pack (voltage against SOC and load). No alarm in release 1 (Q7) | P | MONITORING 3 |
+| MON-10 | Record the data needed to detect a disconnected battery pack (voltage against SOC and load). No alarm in release 1 (Q7) | D | MONITORING 3 |
 
 ### 5.3 Alarms and alerts (release 1)
 
@@ -110,9 +116,9 @@ These come from the fixed constraints. They are not open for change in this docu
 | ALM-2 | Alarms and starting levels are those in the alarm table: battery low, battery critical, low voltage, runtime short, battery cold, battery hot, enclosure hot, device lost, device fault, no solar, SOC not synchronized, shore lost, reserve low. Each has a delay and a separate clear level | D, as starting values | TELEMETRY_PLAN 8 |
 | ALM-3 | Levels can be changed from the dashboard. The controller rejects a value outside its accepted range | D; ranges P | TELEMETRY_PLAN 8 |
 | ALM-4 | The cloud raises "trailer offline" after 15 minutes with no message (20 minutes in storage mode) | D | MONITORING 7 |
-| ALM-5 | Critical: push that repeats until acknowledged, plus text. Warning: push; text if not acknowledged in 30 minutes. Information: dashboard only | D; 30 min P | MONITORING 8 |
+| ALM-5 | Critical: push that repeats until acknowledged, plus text. Warning: push; text if not acknowledged in 30 minutes. Information: dashboard only | D | MONITORING 8 |
 | ALM-6 | Records sent late after an outage update history. They never cause a notification | D | TELEMETRY_PLAN 6 |
-| ALM-7 | The controller sends a final status at 10% SOC, because the modem runs from the same bank | P | MONITORING 7 |
+| ALM-7 | The controller sends a final status at 10% SOC, because the modem runs from the same bank | D | MONITORING 7 |
 | ALM-8 | A check outside the server watches the server and notifies by its own route | D | MONITORING 10 |
 
 ### 5.4 Local interface (release 1)
@@ -137,10 +143,10 @@ These come from the fixed constraints. They are not open for change in this docu
 
 | ID | Requirement | Status | Detail |
 |---|---|---|---|
-| TEL-1 | The trailer starts every connection: MQTT over TLS, with a certificate on each side. The modem needs no inbound port | P | MONITORING 8 |
+| TEL-1 | The trailer starts every connection: MQTT over TLS, with a certificate on each side. The modem needs no inbound port | D | MONITORING 8 |
 | TEL-2 | Messages are readable JSON with a schema version, at most 2,048 bytes each | D | TELEMETRY_PLAN 4, 11 |
 | TEL-3 | The trailer accepts three inbound messages only: live-view request, alarm levels, and mode. None changes power equipment. A mode change to or from storage does change which local charger rule applies (CHG-2) | D | TELEMETRY_PLAN 5 |
-| TEL-4 | The device credential is unique, entered at the device, and never in this repository or in a firmware image. The device can write to its own topics only | P | MONITORING 8 |
+| TEL-4 | The device credential is unique, entered at the device, and never in this repository or in a firmware image. The device can write to its own topics only | D | MONITORING 8 |
 | TEL-5 | The message format works unchanged through a Blues Notecard, if one is added later | D | TELEMETRY_PLAN 16 |
 | TEL-6 | Normal data use is about 66 MB per month, which the data plan covers | D | TELEMETRY_PLAN 11 |
 
@@ -151,7 +157,7 @@ Decided 2026-12-25 (Q2). Design: CONTROL 9.
 | ID | Requirement | Status | Detail |
 |---|---|---|---|
 | CHG-1 | An external relay, in series with the existing 15 A switch, turns the 40 A supply on and off. With the relay coil off, or the controller failed, the supply is permitted, so shore charging works as it does now | D; relay rating V | CONTROL 3 |
-| CHG-2 | Storage mode holds the bank at 80% in summer and 90% in winter. Charging restarts 5 points lower. The season is a user setting | D; restart level P | CONTROL 8, 9 |
+| CHG-2 | Storage mode holds the bank at 80% in summer and 90% in winter. Charging restarts 5 points lower. The season is a user setting | D | CONTROL 8, 9 |
 | CHG-3 | The supply stays off while a vehicle feeds the Orion input (SAF-9) | D | CONTROL 5, 9 |
 | CHG-4 | The supply stays off while the inverter is commanded on. This is a firmware rule only. The wired interlock (SAF-3) comes in release 2, and the manual procedure stays the control until then | D | CONTROL 9 |
 | CHG-5 | A relay decision never uses an unavailable or stale value. If SOC is not valid, the supply stays permitted | P | CONTROL 9 |
@@ -164,15 +170,15 @@ Decided 2026-12-25 (Q2). Design: CONTROL 9.
 |---|---|---|---|
 | CTL-1 | Remote charger on and off, through the relay of CHG-1. Remote "on" is accepted when the interlock and vehicle checks pass | D | CONTROL 3, 4 |
 | CTL-2 | Turn the inverter off through its remote input, in series with the existing switch. "On" follows SAF-2 | D; circuit V | CONTROL 2 |
-| CTL-3 | The arm button opens a window of 5 minutes for one start command. Arming clears on use, timeout, reset, or an energized AC circuit | D; 5 min P | CONTROL 4 |
+| CTL-3 | The arm button opens a window of 5 minutes for one start command. Arming clears on use, timeout, reset, or an energized AC circuit | D | CONTROL 4 |
 | CTL-4 | Every remote command has an ID, an expiry, an answer with a reason, and an audit record. An expired command is dropped, never queued | D | CONTROL 4 |
 | CTL-5 | View and control are separate user roles | D | CONTROL 4 |
 | CTL-6 | Show advisories for the manual transfer. Show "AC source unknown" when inputs are stale or conflict | D | CONTROL 6 |
-| CTL-7 | Turn the inverter off automatically at 20% SOC (10% in emergency mode). An unavailable SOC does not trigger this; battery voltage is the fallback | P | CONTROL 4 |
+| CTL-7 | Turn the inverter off automatically at 20% SOC (10% in emergency mode). An unavailable SOC does not trigger this; battery voltage is the fallback | D | CONTROL 4 |
 | CTL-8 | Reduce Orion current over VE.Direct when needed, for example for a small alternator | D | CONTROL 5 |
 | CTL-9 | Power-cycle the LTE modem with a relay | D | CONTROL 3 |
-| CTL-11 | In storage, do a full charge every 60 days to synchronize the SOC | P | CONTROL 8 |
-| CTL-12 | A "charge to 100%" request, local or remote, prepares for an expected outage. It ends after 7 days unless renewed | D; 7 days P | CONTROL 8 |
+| CTL-11 | In storage, do a full charge every 60 days to synchronize the SOC | D | CONTROL 8 |
+| CTL-12 | A "charge to 100%" request, local or remote, prepares for an expected outage. It ends after 7 days unless renewed | D | CONTROL 8 |
 | CTL-13 | The heater runs only as part of a charge request, when a pack is below 5 °C, and heats to 8 °C. It stops with an alarm if the temperature is missing, does not rise, or a time limit is reached. There is no direct heater command | D; sequence P | CONTROL 7 |
 
 ### 5.9 Automation (release 3)
@@ -223,7 +229,7 @@ Software steps M1 to M4 need no Victron hardware and no trailer access.
 |---|---|---|
 | Survey | Trailer facts in DECISIONS 3 | Owner's time at the trailer |
 | M1 | Message format and trailer simulator. Planned: 14 slices in [plans/telemetry-m1/PLAN.md](plans/telemetry-m1/PLAN.md) | Owner's go-ahead |
-| M2 | Cloud: broker, storage, dashboard, offline alert, with simulated data | M1; Q3 and Q5 before it goes live |
+| M2 | Cloud: broker, storage, dashboard, offline alert, with simulated data | M1; Pushover price check before it goes live |
 | M3 | Firmware: snapshot, calculations, alarms, screen, with simulated devices | M1 |
 | M4 | Firmware link and outage buffer | M2, M3 |
 | M5 | SmartShunt and Orion on the bench | Hardware; a tagged release of the VE.Direct library with SmartShunt and Orion XS support. That work is on an unmerged branch and is not yet tested on hardware |
@@ -247,9 +253,8 @@ The full list is in [VISION.md](VISION.md), section 7. The ones most likely to c
 
 ## 9. Small errors found in the documents
 
-Found during this review. The MONITORING wording is corrected; the other two remain.
+Found during this review. One remains.
 
 | Where | Error |
 |---|---|
-| plans/telemetry-m1/PLAN.md and PROGRESS.md | The integration branch named there was merged with PR 4. A new branch name is needed before the build starts |
 | README.md | The document table does not list TELEMETRY_PLAN.md. Slice S2 of the M1 plan adds it |

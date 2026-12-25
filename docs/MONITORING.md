@@ -116,7 +116,7 @@ The StamPLC evaluates alarms, so the display and buzzer work without internet. E
 
 "Shore lost" applies only in shore and storage modes, because shore is also unplugged on purpose. The 12.0 V level matches the undervoltage warning in the Renogy Core Mini manual. Confirm all limits for the installed model [V].
 
-A final status message is sent at 10% SOC [P], because the modem runs from the same bank.
+A final status message is sent at 10% SOC (accepted 2026-12-25 as a starting value), because the modem runs from the same bank.
 
 ### Changes in storage mode [P]
 
@@ -133,7 +133,7 @@ A final status message is sent at 10% SOC [P], because the modem runs from the s
 
 ### Trailer to cloud
 
-| Item | Proposal [P] | Reason |
+| Item | Design (decided 2026-12-25) | Reason |
 |---|---|---|
 | Protocol | MQTT over TLS, started by the trailer | Works behind carrier NAT; ready for later commands |
 | Client | ESP-IDF MQTT client in the Arduino core | Supports acknowledged delivery (QoS 1) and TLS |
@@ -158,11 +158,11 @@ The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on th
 | Level | Push | Text |
 |---|---|---|
 | Critical | Yes, repeating until acknowledged | Yes |
-| Warning, including trailer offline | Yes | Only if not acknowledged in 30 min [P] |
+| Warning, including trailer offline | Yes | Only if not acknowledged in 30 min (accepted 2026-12-25 as a starting value) |
 | Information | Dashboard only | No |
 
-- Push: Pushover is proposed [P]. Its emergency level repeats until acknowledged. Confirm price and limits before choosing.
-- Text: no account exists yet. US carriers require sender registration, either a verified toll-free number or 10DLC. Start this early; approval may take time and can require business details. Push alerts can launch first; text is added when registration is approved.
+- Push: Pushover (decided 2026-12-25). Its emergency level repeats until acknowledged. Check price and limits before step M2 goes live.
+- Text: no account exists yet. US carriers require sender registration, either a verified toll-free number or 10DLC. Start this early; approval may take time and can require business details. Push alerts launch first; text is added when registration is approved (decided 2026-12-25).
 - Both channels run from the server. The external uptime check must notify by its own route.
 
 ## 9. Local interface

@@ -3,7 +3,7 @@
 Status: revision 4. The owner answered decisions D1 to D13 on 2026-12-25 (DESIGN section 14). Not started: do not dispatch any slice until the owner asks for the build.
 
 - Design: [docs/TELEMETRY_PLAN.md](../../TELEMETRY_PLAN.md), called DESIGN below. Section numbers refer to it.
-- Integration branch: `claude/beautiful-clarke-owyzve`. Base: `main`.
+- Integration branch: set by the planner when the owner asks for the build. Base: `main`.
 - Progress: [PROGRESS.md](PROGRESS.md).
 - If a decision changes a value, the planner updates DESIGN and this file before the run starts.
 

@@ -53,7 +53,7 @@ Limits:
 | R3 | LTE modem power cycle | Modem on |
 | R4 | Battery heater pilot | Heater off |
 
-- Phase 2 installs R2 and the external supply relay only. R1, R3, and R4 follow in phase 3.
+- Phase 2 installs R2 and the external supply relay only. R1, R3, and R4 follow in phase 3 (decided 2026-12-25).
 - A controller reset must never start the inverter.
 - With the controller dead, shore charging works as it does now. Inverter use requires the bypass in section 2.
 - The 40 A supply draws an estimated 5.5 A at 120 VAC (560 W output, 85% efficiency [A]), more with poor power factor, plus inrush. Use an external relay rated for at least 15 A at 120 VAC and for the supply's inrush, with a coil the StamPLC can drive.
@@ -64,13 +64,13 @@ Limits:
 
 - **Off:** always allowed remotely for the inverter and charger.
 - **Charger on:** allowed remotely when interlock and vehicle checks pass.
-- **Inverter on:** never without local action. A person presses a momentary arm button and confirms the shore cord is unplugged. This opens a short window, proposed 5 minutes [A], for one start command.
+- **Inverter on:** never without local action. A person presses a momentary arm button and confirms the shore cord is unplugged. This opens a short window, 5 minutes (accepted 2026-12-25 as a starting value), for one start command.
 - Arming clears on use, timeout, controller reset, or detection of an energized AC circuit. It cannot be set from the cloud.
 - The inverter never starts automatically, including on shore loss or in Emergency mode.
 
 Every remote command has an ID, expiry, acknowledgement, and audit record. Expired commands are dropped, never queued. The StamPLC accepts or rejects each one with a reason. View and control are separate user roles.
 
-**Automatic inverter shutdown [P]:** at 20% SOC, or 10% in Emergency mode. An unavailable or stale SOC must not trigger it; fall back to battery voltage. SOC is also cross-checked against voltage, because it drifts between full charges.
+**Automatic inverter shutdown (accepted 2026-12-25 as a starting value):** at 20% SOC, or 10% in Emergency mode. An unavailable or stale SOC must not trigger it; fall back to battery voltage. SOC is also cross-checked against voltage, because it drifts between full charges.
 
 ## 5. Orion XS
 
@@ -156,16 +156,16 @@ Some Renogy packs heat themselves when charge current is available. Identify the
 
 Normal storage condition (decided): shore connected, solar disconnected, bank mostly charged and available as emergency backup power. Reserve target (decided): 80% in summer, 90% in winter. Storage mode is therefore a standby mode, not a shutdown mode.
 
-### Holding the reserve (in phase 2; values [P])
+### Holding the reserve (in phase 2; values accepted 2026-12-25 as starting values)
 
 | Item | Value |
 |---|---|
-| Summer | Stop charging at 80%, restart at 75% [P] |
-| Winter | Stop charging at 90%, restart at 85% [P] |
+| Summer | Stop charging at 80%, restart at 75% |
+| Winter | Stop charging at 90%, restart at 85% |
 | Season setting | User setting, with a reminder; not automatic by date |
 | Cold weather | If a pack is below 5 °C, wait for warmer conditions until SOC is 5 points below the restart level; then heat and charge. Phase 2 has no heater: the pack BMS blocks charging at or below 0 °C, and the reserve can fall until the bank warms |
 | Expected cycle | One 5% top-up about every 1.5 to 3 days, about 45 min at 32 A [A: 5 to 10 W modem load] |
-| Full charge | Every 60 days, to synchronize the shunt SOC and balance cells (phase 3) |
+| Full charge | Every 60 days, to synchronize the shunt SOC and balance cells (phase 3, decided 2026-12-25). In phase 2, leave storage mode by hand when the "SOC not synchronized" notice appears |
 | Season change, winter to summer | Hold charging off; the modem draws 10% in about 3 to 5 days |
 | Controller failure | Charger stays permitted; the bank charges fully rather than running down |
 
@@ -173,7 +173,7 @@ Renogy recommends 30 to 50% for stored, disconnected packs. Holding 80 to 90% ac
 
 ### Top up before an expected outage
 
-A "charge to 100%" request, local or remote, prepares the bank for a storm. It is a charger-on command, so it is allowed remotely. From the storage band it takes about 2 to 5 h, plus any warming time. It returns to the normal band after 7 days unless renewed [P]. The bank then drifts down slowly under the modem load.
+A "charge to 100%" request, local or remote, prepares the bank for a storm. It is a charger-on command, so it is allowed remotely. From the storage band it takes about 2 to 5 h, plus any warming time. It returns to the normal band after 7 days unless renewed. The bank then drifts down slowly under the modem load.
 
 An automatic top-up based on weather alerts is possible later. It is not in the first release.
 
@@ -204,6 +204,6 @@ The charger relay is installed in the same step as the StamPLC. Until phase 3 th
 | Timing | Minimum on and off times [P]. Each change is reported with its reason |
 | Local off | The existing 15 A switch stays in series and always turns the supply off |
 
-- A mode change selects which rule applies. Setting storage mode from the dashboard therefore starts the reserve band, and leaving it permits a full charge. It cannot turn the supply on against the vehicle or inverter check.
+- A mode change selects which rule applies, whether made locally or from the dashboard (decided 2026-12-25). Setting storage mode from the dashboard therefore starts the reserve band, and leaving it permits a full charge. It cannot turn the supply on against the vehicle or inverter check.
 - "Charge to 100%" in phase 2: leave storage mode. The request with a 7-day expiry (section 8) is a remote command and comes in phase 3.
 - Before installation: bench-test the relay state through reset, crash, and brownout (HARDWARE section 5), and confirm the supply's input current and inrush and what else the 15 A switch feeds (DECISIONS section 3).
