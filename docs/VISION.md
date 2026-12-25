@@ -119,18 +119,14 @@ Details: [CONTROL.md](CONTROL.md).
 | Phase | Scope | Exit criterion |
 |---|---|---|
 | 0. Survey | Identify models, document as-built wiring and the manual procedure, log trailer temperature and modem draw | Survey items in [DECISIONS.md](DECISIONS.md) closed |
-| 1. Bench | VE.Direct library extension; SmartShunt, Orion, SRNE; relay behavior on reset | 7 days of valid data from all three devices |
-| 2. Monitor only | SmartShunt with temperature sensor, SRNE, StamPLC, cloud, alerts | 30 days in service, including a deliberate LTE outage |
-| 3. DC charging | Orion XS replaces the Renogy charger; Anderson inlet | Shore and vehicle charging verified within current and temperature limits |
-| 4. Limited control | Charger relay, vehicle inhibit, inverter remote, interlock, bypass, modem power cycle, heater, storage reserve | Interlock passes with forced bad commands; manual procedure works with the controller unpowered |
-| 5. Automation | Mode-based rules, event reports, over-the-air update | One full SEM event with correct advisories and no unplanned shutdown |
+| 1. Bench | VE.Direct library extension; test SmartShunt, Orion, SRNE; set the Orion's stored limits; relay behavior on reset | 7 days of valid data from all three devices; Orion holds its stored limit on a bench supply |
+| 2. Install and monitor | One installation: SmartShunt, Orion XS (replaces the Renogy charger), Anderson inlet, StamPLC; cloud and alerts | 30 days in service, including a deliberate LTE outage; shore and vehicle charging verified within current and temperature limits |
+| 3. Limited control | Charger relay, vehicle inhibit, inverter remote, interlock, bypass, modem power cycle, heater, storage reserve | Interlock passes with forced bad commands; manual procedure works with the controller unpowered |
+| 4. Automation | Mode-based rules, event reports, over-the-air update | One full SEM event with correct advisories and no unplanned shutdown |
 
 Monitoring comes before control so that the rules are based on measured behavior.
 
-Two consequences of this order:
-
-- **Phase 2 without the Orion:** the existing Renogy charger is not monitored, so total load is unknown while it is charging. Swapping phases 2 and 3 removes this gap.
-- **Phase 3 without the charger relay:** the automatic vehicle inhibit does not exist yet. Until phase 4, turn off the supply's 15 A switch before connecting a vehicle.
+**Vehicle charging during phase 2:** the automatic vehicle inhibit does not exist until phase 3. Turn off the supply's 15 A switch before connecting a vehicle.
 
 Software for phase 2 can start now; see the build order in [MONITORING.md](MONITORING.md).
 

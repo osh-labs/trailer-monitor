@@ -6,6 +6,7 @@ Single place for what is settled, open, and deferred. The fixed constraints on t
 
 | Topic | Decision |
 |---|---|
+| Installation | Orion tested on the bench, then installed together with the monitoring hardware, SmartShunt, and Anderson inlet |
 | Vehicle charging | Keep the 40 A supply off when a vehicle is already connected; accept the reverse case |
 | Inverter start | Local momentary arm required; remote off always allowed |
 | Existing switches | 15 A supply switch and SPST inverter switch stay as local off controls |
@@ -24,7 +25,6 @@ Single place for what is settled, open, and deferred. The fixed constraints on t
 | Item | Recommendation |
 |---|---|
 | Add the temperature sensor to the SmartShunt order? | Yes; the heater cannot run without it |
-| Install the Orion before or after monitoring? | Before, or together; otherwise load is unknown while shore charging |
 | Push provider | Pushover, after checking price and limits |
 | Who besides the owner gets view or control access? | List them in Cloudflare, not here |
 | Text provider and sender registration | New account needed; start early because approval takes time |

@@ -31,7 +31,7 @@ Rules:
 
 - **The SmartShunt is the only SOC source.** The SRNE also reports SOC, but it does not measure total bank current.
 - The StamPLC's own supply-voltage reading is an independent check on the shunt, and a fallback if the shunt link fails.
-- Every device is configured as *not installed*, *online*, or *lost*. The Orion can therefore be added later without false alarms.
+- Every device is configured as *not installed*, *online*, or *lost*. A device can therefore be tested alone or removed without false alarms.
 - The VE.Direct library reports each field as never received, valid, or unavailable, with an age. That state is carried through to the dashboard. An unavailable SOC is shown as unknown, never as 0%.
 
 ## 3. Pack condition
@@ -64,8 +64,6 @@ Each charge at 32 A puts about 6 A into each pack, which is enough for method B.
 | Shunt sync age | Seconds since last full charge | Warn when old; SOC drifts |
 
 The shunt's own time-to-go is also sent, but it uses the discharge floor set in the shunt, not the active mode.
-
-Until the Orion is installed, total load is reported as unknown whenever the existing Renogy charger may be running.
 
 **Known gap:** inverter load cannot be separated from other DC loads. Total load is enough for runtime. If per-load data is wanted later, a current sensor on the inverter DC cable is the simplest addition. It is not proposed for phase 2.
 
@@ -126,7 +124,7 @@ A final status message is sent at 10% SOC [P], because the modem runs from the s
 |---|---|
 | Shore lost | Pushed after 1 min; this may be the event the reserve exists for |
 | Reserve low | SOC more than 10 points below target; in addition to 40% and 25% |
-| Not charging (phase 4) | Charging requested, but no current after warming |
+| Not charging (phase 3) | Charging requested, but no current after warming |
 | Trailer offline | 20 min, based on 5 min reporting |
 | SOC not synchronized | 75 days, to suit a full charge every 60 days |
 | No solar | Off, because solar is disconnected |
@@ -211,8 +209,8 @@ Principles:
 | M2 | Cloud: broker, storage, dashboard, offline alert, using simulated data | M1 |
 | M3 | Firmware: snapshot, calculations, alarms, screen, with simulated devices | M1 |
 | M4 | Firmware network link and outage buffer | M2, M3 |
-| M5 | SmartShunt on the bench, then Orion | VE.Direct library release, hardware |
+| M5 | SmartShunt and Orion on the bench | VE.Direct library release, hardware |
 | M6 | SRNE reader | SRNE model and port identified |
-| M7 | Trailer installation, 30-day run | M4, M5 |
+| M7 | Trailer installation with SmartShunt, Orion, and Anderson inlet; 30-day run | M4, M5, M6 |
 
 M1 to M4 need no Victron hardware or trailer access.

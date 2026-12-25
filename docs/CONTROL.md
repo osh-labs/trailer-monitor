@@ -1,6 +1,6 @@
 # Power Control Design
 
-Covers roadmap phase 4, plus the Orion settings used in phase 3. Phase 2 has no control path.
+Covers roadmap phase 3, plus the Orion stored limits, which are set on the bench in phase 1. Phase 2 has no control path.
 
 Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual.
 
