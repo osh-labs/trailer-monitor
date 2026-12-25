@@ -264,39 +264,74 @@ Not adopted. The bank does not need discharging, because it is held ready for em
 
 ## 12. Storage: ready reserve
 
-Normal storage condition (decided): shore connected, solar disconnected, bank mostly charged and available as emergency backup power. The bank is kept near 70% today; a higher reserve is wanted. Storage mode is therefore a standby mode, not a shutdown mode.
+Normal storage condition (decided): shore connected, solar disconnected, bank mostly charged and available as emergency backup power. Reserve target (decided): 80% in summer, 90% in winter. Storage mode is therefore a standby mode, not a shutdown mode.
 
 ### Holding the reserve [P]
 
 | Item | Value |
 |---|---|
-| Target band | Start charging at 80%, stop at 90%; adjustable |
-| Cold weather | If a pack is below 5 degrees C, wait for warmer conditions until SOC falls to 75%; then heat and charge |
-| Expected cycle | One 10% top-up about every 3 to 5 days, about 1.6 h at 32 A [A: 5 to 10 W modem load] |
+| Summer | Stop charging at 80%, restart at 75% [P] |
+| Winter | Stop charging at 90%, restart at 85% [P] |
+| Season change | User setting, with a reminder; not automatic by date |
+| Cold weather | If a pack is below 5 degrees C, wait for warmer conditions until SOC is 5 points below the restart level; then heat and charge |
+| Expected cycle | One 5% top-up about every 1.5 to 3 days, about 45 min at 32 A [A: 5 to 10 W modem load] |
 | Full charge | Every 60 days, to synchronize the shunt SOC and balance cells |
 | Controller failure | Charger stays permitted; the bank charges fully rather than running down |
 
-Renogy recommends 30 to 50% for stored, disconnected packs. Holding 80 to 90% accepts more aging than 70% in exchange for backup capacity. The effect depends mostly on temperature: high SOC in summer heat costs the most. Stopping at 90% avoids holding the cells at full charge. A lower summer target is possible through the adjustable band.
+Renogy recommends 30 to 50% for stored, disconnected packs. Holding 80 to 90% accepts more aging in exchange for backup capacity. High SOC in summer heat costs the most, which is why the summer target is lower.
 
 ### Top up before an expected outage
 
-A "charge to 100%" request, local or remote, prepares the bank for a storm. It is a charger-on command, so it is allowed remotely. From 80 to 90% it takes about 2 to 4 h, plus any warming time. It returns to the normal band after 7 days unless renewed [P]. The bank then drifts down slowly under the modem load.
+A "charge to 100%" request, local or remote, prepares the bank for a storm. It is a charger-on command, so it is allowed remotely. From the storage band it takes about 2 to 5 h, plus any warming time. It returns to the normal band after 7 days unless renewed [P]. The bank then drifts down slowly under the modem load.
 
 An automatic top-up based on weather alerts is possible later. It is not in the first release.
 
 | Starting SOC | Energy to the 10% emergency floor | Runtime at 100 W average AC load |
 |---|---|---|
-| 70% (current practice) | about 3.8 kWh | about 28 h |
-| 80% (bottom of band) | about 4.5 kWh | about 33 h |
-| 90% (top of band) | about 5.1 kWh | about 38 h |
+| 70% | about 3.8 kWh | about 28 h |
+| 80% (summer target) | about 4.5 kWh | about 33 h |
+| 90% (winter target) | about 5.1 kWh | about 38 h |
 | 100% | about 5.8 kWh | about 42 h |
 
 Estimates use 88% inverter efficiency, 12 W inverter idle draw, and a 10 W modem [A].
 
+### Controllable 12 V load (under consideration)
+
+Purpose: discharge the bank on command, without visiting the trailer. The inverter cannot do this in storage, because shore is connected. The lights and existing fans cannot run in storage.
+
+The modem already discharges the bank whenever the charger is held off. An added load makes this faster:
+
+| Load on the bank, charger off | Time for 10% (640 Wh) |
+|---|---|
+| Modem only, 5 to 10 W | about 3 to 5 days |
+| Modem plus 40 W ventilation fan | about 13 h |
+| Modem plus 120 W heater-fan | about 5 h |
+
+Candidates:
+
+| Candidate | Useful side effect | Assessment |
+|---|---|---|
+| Ventilation fan suited to unattended storage, 30 to 60 W | Removes summer heat, which ages cells and can exceed the StamPLC's 40 C limit | **Preferred** |
+| Self-limiting (PTC) 12 V heater-fan, 100 to 150 W | Limits condensation and cold in winter | Second choice; unwanted heat in summer |
+| Power resistor | None | Not recommended: hot surface in an unattended trailer |
+| 12 V dehumidifier | Reduces mildew | Needs a drain; low power |
+
+The fan needs weather-protected intake and exhaust openings that work with the trailer closed. It can also run for cooling alone, whether or not discharge is wanted.
+
+Rules [P]:
+
+- Discharge only when shore is present, so the load never uses the reserve in an outage.
+- Stop at a set SOC, no lower than 10 points below target, or after a maximum time.
+- Relay open means load off. Add a fuse and an independent low-voltage cutoff, so a stuck relay cannot drain the bank.
+
+All four StamPLC relays are assigned. This load needs a fifth output [V: expansion module or I2C relay], or it must replace the modem power-cycle channel.
+
+**Pack testing does not need this load.** Each charge at 32 A puts about 6 A into each pack, which is enough to see a pack that is not sharing current (section 3, method B). A small load draws only about 1 A or less per pack.
+
 ### Alerts while in storage [P]
 
 - Shore lost for 1 min: warning by push. This may be the event the reserve exists for.
-- SOC below 70%: warning, because the reserve is not being maintained. This is in addition to the 40% and 25% alarms.
+- SOC more than 10 points below target: warning, because the reserve is not being maintained. This is in addition to the 40% and 25% alarms.
 - Charging requested but no charge current after warming: warning.
 - Trailer offline: 20 min, based on 5 min reporting.
 - SOC not synchronized: 75 days, instead of 14.
@@ -342,7 +377,7 @@ Open:
 2. Add the temperature sensor to the SmartShunt order? Recommended; required for the heater.
 3. Text provider, and who completes the sender registration.
 
-Also decided: the battery heater is 120 VAC, shore power only, for charging in cold storage. Normal storage is on shore power with solar disconnected, holding a proposed 80 to 90% SOC, as an emergency reserve.
+Also decided: the battery heater is 120 VAC, shore power only, for charging in cold storage. Normal storage is on shore power with solar disconnected, holding 80% SOC in summer and 90% in winter, as an emergency reserve.
 
 ## 16. Sources
 
