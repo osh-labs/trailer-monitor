@@ -264,29 +264,31 @@ Not adopted. The bank does not need discharging, because it is held ready for em
 
 ## 12. Storage: ready reserve
 
-Normal storage condition (decided): shore connected, solar disconnected, bank near 70% SOC, available as emergency backup power. Storage mode is therefore a standby mode, not a shutdown mode.
+Normal storage condition (decided): shore connected, solar disconnected, bank mostly charged and available as emergency backup power. The bank is kept near 70% today; a higher reserve is wanted. Storage mode is therefore a standby mode, not a shutdown mode.
 
 ### Holding the reserve [P]
 
 | Item | Value |
 |---|---|
-| Target band | Start charging at 65%, stop at 75% |
-| Cold weather | If a pack is below 5 degrees C, wait for warmer conditions until SOC falls to 60%; then heat and charge |
+| Target band | Start charging at 80%, stop at 90%; adjustable |
+| Cold weather | If a pack is below 5 degrees C, wait for warmer conditions until SOC falls to 75%; then heat and charge |
 | Expected cycle | One 10% top-up about every 3 to 5 days, about 1.6 h at 32 A [A: 5 to 10 W modem load] |
 | Full charge | Every 60 days, to synchronize the shunt SOC and balance cells |
 | Controller failure | Charger stays permitted; the bank charges fully rather than running down |
 
-Renogy recommends 30 to 50% for stored, disconnected packs. Holding 70% accepts some extra aging in exchange for backup capacity. Avoiding constant 100% still helps.
+Renogy recommends 30 to 50% for stored, disconnected packs. Holding 80 to 90% accepts more aging than 70% in exchange for backup capacity. The effect depends mostly on temperature: high SOC in summer heat costs the most. Stopping at 90% avoids holding the cells at full charge. A lower summer target is possible through the adjustable band.
 
 ### Top up before an expected outage
 
-A "charge to 100%" request, local or remote, prepares the bank for a storm. It is a charger-on command, so it is allowed remotely. From 70% it takes about 5 to 6 h, plus any warming time. It returns to the normal band after 7 days unless renewed [P]. The bank then drifts down slowly under the modem load.
+A "charge to 100%" request, local or remote, prepares the bank for a storm. It is a charger-on command, so it is allowed remotely. From 80 to 90% it takes about 2 to 4 h, plus any warming time. It returns to the normal band after 7 days unless renewed [P]. The bank then drifts down slowly under the modem load.
 
 An automatic top-up based on weather alerts is possible later. It is not in the first release.
 
 | Starting SOC | Energy to the 10% emergency floor | Runtime at 100 W average AC load |
 |---|---|---|
-| 70% | about 3.8 kWh | about 28 h |
+| 70% (current practice) | about 3.8 kWh | about 28 h |
+| 80% (bottom of band) | about 4.5 kWh | about 33 h |
+| 90% (top of band) | about 5.1 kWh | about 38 h |
 | 100% | about 5.8 kWh | about 42 h |
 
 Estimates use 88% inverter efficiency, 12 W inverter idle draw, and a 10 W modem [A].
@@ -294,7 +296,7 @@ Estimates use 88% inverter efficiency, 12 W inverter idle draw, and a 10 W modem
 ### Alerts while in storage [P]
 
 - Shore lost for 1 min: warning by push. This may be the event the reserve exists for.
-- SOC below 60%: warning, because the reserve is not being maintained. This is in addition to the 40% and 25% alarms.
+- SOC below 70%: warning, because the reserve is not being maintained. This is in addition to the 40% and 25% alarms.
 - Charging requested but no charge current after warming: warning.
 - Trailer offline: 20 min, based on 5 min reporting.
 - SOC not synchronized: 75 days, instead of 14.
@@ -340,7 +342,7 @@ Open:
 2. Add the temperature sensor to the SmartShunt order? Recommended; required for the heater.
 3. Text provider, and who completes the sender registration.
 
-Also decided: the battery heater is 120 VAC, shore power only, for charging in cold storage. Normal storage is on shore power with solar disconnected, near 70% SOC, as an emergency reserve.
+Also decided: the battery heater is 120 VAC, shore power only, for charging in cold storage. Normal storage is on shore power with solar disconnected, holding a proposed 80 to 90% SOC, as an emergency reserve.
 
 ## 16. Sources
 
