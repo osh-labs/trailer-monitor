@@ -61,7 +61,7 @@ The system should answer, from anywhere: How much energy is left? How long will 
 
 | Item | Status | Data path |
 |---|---|---|
-| 500 Ah 12 V LiFePO4 bank | Existing | SmartShunt; BMS data link unknown [V] |
+| 500 Ah 12 V LiFePO4 bank, Renogy 100 Ah packs in parallel, each with a BMS | Existing | SmartShunt; pack model and data port unknown [V] |
 | Renogy 1000 W inverter | Existing | Wired SPST remote switch; no internal transfer switch; exact model to be read from the label |
 | SRNE solar controller, up to 600 W PV | Existing | Modbus RTU, 9600 8N1; RS232 or RS485 depends on model [V] |
 | 120 VAC to 12 VDC supply, 40 A | Existing | None; hardwired; AC side switched |
@@ -360,7 +360,7 @@ Survey items that shape the control design:
 Facts to collect:
 
 5. Exact SRNE model and its communication port
-6. Battery make and layout; BMS continuous charge/discharge limits, low-temperature protection, and data port
+6. Exact Renogy 100 Ah pack model: low-temperature protection, built-in heating, and data port
 7. 40 A supply model, input current, and voltage setting
 8. LTE modem model, measured power draw, and data plan limit
 9. Largest expected vehicle cable length and alternator capacity
