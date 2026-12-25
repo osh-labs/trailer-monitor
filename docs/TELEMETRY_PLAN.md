@@ -1,17 +1,20 @@
 # Telemetry Format and Simulator Plan (step M1)
 
-Status: draft for owner review. Nothing here is built. No code is written until the owner approves the decisions in section 15.
+Status: draft for owner review, revision 2 (plain JSON). Nothing here is built. No code is written until the owner approves the decisions in section 14.
 
-Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual. Everything in sections 4 to 13 is [P] unless it restates a decided item.
+Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual. Everything in sections 4 to 12 is [P] unless it restates a decided item.
+
+Revision 2 replaces the binary encoding of revision 1 with readable JSON, at the owner's request. Revision 1 is in git history (commit `4b9a4b7`).
 
 ## 1. Summary
 
-- **Encoding [P]:** CBOR (RFC 8949) with integer keys and integer values for live messages, plus one fixed binary slot for the outage buffer. A typical one-minute message is 233 bytes, against 503 to 1,197 bytes for JSON.
-- **Outage record [P]:** 64 bytes holds average, minimum, and maximum for bank voltage and current only, with no spare bytes. 80 bytes is recommended. It adds uptime, three more min/max sets, and 2 reserved bytes. All ten fast values would need about 100 bytes.
-- **Messages:** seven outbound types and two inbound types. Typical payloads are 233 bytes (minute record) and 348 bytes (status); a backfill batch is 572 bytes.
-- **Simulator [P]:** Python 3.9+, standard library only, integer arithmetic, seeded. It models the plant, the device links, and the firmware's reporting logic, and writes the same bytes the firmware will publish.
-- **Build:** 17 slices in 6 waves. Slice detail is in [plans/telemetry-m1/PLAN.md](plans/telemetry-m1/PLAN.md).
-- **Owner input:** 14 decisions (section 15) and 10 conflicts or gaps in the existing docs (section 3).
+- **Encoding:** plain JSON with descriptive names, engineering units, and ISO times. A one-minute message is about 1.0 KB and a status message about 1.4 KB.
+- **Cost of JSON:** about 65 MB per month instead of about 24 MB with a binary encoding [A]. The 600-byte figure in MONITORING.md no longer holds. The data plan limit is not yet known (survey item 9).
+- **Messages:** five outbound formats and two inbound. Backfill reuses the minute and event formats on its own topics.
+- **Outage buffer:** JSON does not fit in flash (16 MB for two weeks, against about 1.9 MB free). The firmware stores a compact binary record and converts it to JSON before sending. Nothing binary goes over the link. 64 bytes is enough only for a reduced set; 80 bytes is recommended.
+- **Simulator [P]:** Python 3.9+, standard library only, integer arithmetic, seeded. It writes the same JSON the firmware will publish.
+- **Build:** 14 slices in 5 waves. Detail is in [plans/telemetry-m1/PLAN.md](plans/telemetry-m1/PLAN.md).
+- **Owner input:** 12 decisions (section 14) and 11 conflicts or gaps in the existing docs (section 3).
 
 ## 2. Inputs
 
@@ -24,13 +27,13 @@ VE.Direct library `osh-labs/VE.Direct_mppt_arduino`, read only, retrieved 2026-1
 | Where the SmartShunt and Orion XS work is | Branch `claude/hopeful-cannon-7uvmg8`, not merged to `main`. Its PROGRESS.md shows all nine slices verified and no pull request. Tags `v0.1.0` and `v0.1.1` predate it |
 | Validation | Synthetic frames only. Not validated on hardware |
 | Field state | `VeDirectFieldState`: `VE_STATE_NEVER` = 0, `VE_STATE_VALID` = 1, `VE_STATE_UNAVAILABLE` = 2 |
-| Field reading | `VeReading { int32_t value; state; uint32_t ageMs; }`. `value` is 0 unless valid. `ageMs` counts from the last receipt, valid or not; `kAgeNever` when never received. `fresh(maxAgeMs)` tests validity and age |
+| Field reading | `VeReading { int32_t value; state; uint32_t ageMs; }`. `value` is 0 unless valid. `ageMs` counts from the last receipt, valid or not. `fresh(maxAgeMs)` tests validity and age |
 | Stale data | Not a library state. The application derives it from the age |
 | SmartShunt accessors | `voltage_mV`, `current_mA`, `power_W`, `consumed_mAh`, `soc_permille`, `timeToGo_min` (-1 = infinite), `temperature_C` (whole degrees), `alarmReason`, `secondsSinceFullCharge`, `dischargedEnergy_Wh`, `chargedEnergy_Wh`, others |
 | Orion XS accessors | `inputVoltage_mV` (10 mV steps), `inputCurrent_mA` (0.1 A steps), `inputPower_W`, `outputVoltage_mV`, `outputCurrent_mA`, `chargeState`, `offReason`, `errorCode`. Charger temperature needs optional HEX polling |
 | Link health | `msSinceLastBlock()`, `validBlockCount()`, `invalidBlockCount()` per device |
 
-These names can still change before a release. The telemetry format therefore defines its own state codes and units, and the firmware maps to them in one place (M3).
+These names can still change before a release. The telemetry format uses its own names and units, and the firmware maps to them in one place (M3).
 
 ## 3. Conflicts and gaps found in the docs
 
@@ -44,35 +47,49 @@ None of these is resolved here. Each has a proposal that the rest of this plan u
 | C4 | MONITORING section 5 calls for one-minute records and a 5-minute storage interval. The record length in storage is not stated | In storage, one record covers 300 s. Each record carries its window length |
 | C5 | MONITORING section 1 gives the StamPLC "about 2 weeks" of history. Section 6 keeps one hour in RAM and writes flash "only during outages" | Flash is written only during outages. "2 weeks" is the buffer capacity |
 | C6 | MONITORING section 6 buffers one-minute records. It does not say what happens to alarm and state-change events raised during an outage | Events use the same buffer |
-| C7 | The storage top-up cycle needs the charger relay, which is phase 3. In phase 2 the supply stays on whenever shore is connected, so the 80% or 90% hold cannot happen. The phase 2 "Reserve low" alarm still needs the season target | The simulator scripts the supply switch. The season target is a local setting, reported in the thresholds message |
+| C7 | The storage top-up cycle needs the charger relay, which is phase 3. In phase 2 the supply stays on whenever shore is connected, so the 80% or 90% hold cannot happen. The phase 2 "Reserve low" alarm still needs the season target | The simulator scripts the supply switch. The season target is a local setting, reported in the `config` message |
 | C8 | MONITORING section 7 says every alarm needs a delay and a clear level. Battery cold, battery hot, and enclosure hot have no delay; several have no clear level | 60 s delay [A]. Clear levels as listed in section 8 |
 | C9 | HARDWARE section 6 says to pin a tagged library release. MONITORING section 2 describes the three field states as existing. They exist only on the unmerged branch in section 2 | No action in M1. M5 depends on a release |
 | C10 | The total-load formula in MONITORING section 4 needs three devices. Its result when one is lost or not installed is not defined | Not installed counts as 0 A. Lost makes the load unavailable |
-
-Observation, not a conflict: MONITORING section 5 estimates 26 MB per month at 600 bytes per message and excludes protocol overhead. With the sizes in section 11, payload is about 13 MB and overhead about 10 MB [A].
+| C11 | MONITORING section 5 assumes 600 bytes per message and 26 MB per month. Readable JSON is 1.0 to 1.4 KB per message and about 65 MB per month [A] | Update MONITORING section 5 if JSON is confirmed. Check against the data plan (survey item 9) |
 
 ## 4. Encoding
 
 ### Comparison
 
-Sizes are for the same one-minute record (section 12, example M), measured with a throwaway script and the `cbor2` and `msgpack` libraries. The script is not committed. The Protocol Buffers figure is calculated, not built.
+All figures are for the same one-minute record, measured with a throwaway script that is not committed. The Protocol Buffers figure is calculated, not built.
 
-| Encoding | Typical, bytes | Worst case, bytes | Complexity |
+| Encoding | Bytes | Readable without a tool | Complexity |
 |---|---|---|---|
-| JSON, descriptive names | 1,197 | 1,350 | Lowest. Exceeds the 600-byte budget |
-| JSON, numeric names and arrays | 503 | 656 | Low. No margin; no byte-string type for backfill |
-| **CBOR, integer keys** | **233** | **306** | Low. Encoder for the needed subset is about 150 lines of C. Self-describing, so any CBOR tool can dump a message |
-| MessagePack, integer keys | 214 | 292 | Same as CBOR. Not an IETF standard; no standard schema or diagnostic notation |
-| Protocol Buffers (nanopb) | about 240 to 320 | about 400 | Medium. Code generation in the firmware and cloud builds; not readable without the schema; presence of each value must be declared to keep "absent" apart from 0 |
-| Fixed binary struct | 80 to 110 | Same | Lowest on the device. Every change needs a new layout; no tooling |
+| **JSON, descriptive names (this plan)** | **985** | **Yes** | Lowest. Standard libraries on both sides |
+| JSON, numeric names and arrays | 503 | Partly | Low, but a lookup table is needed to read it |
+| CBOR, integer keys (revision 1) | 233 | No | Low to medium. Needs a decode tool |
+| MessagePack, integer keys | 214 | No | Same as CBOR |
+| Protocol Buffers | about 240 to 320 | No | Medium. Code generation in both builds |
 
-### Recommendation [P]
+### Decision basis
 
-1. **Live messages: CBOR.** Maps with integer keys, integers only, definite lengths, shortest integer form, keys in ascending order. No floats, tags, or indefinite lengths. A reader skips keys it does not know, which is what lets later pack, heater, and control data be added.
-2. **Outage buffer and backfill: one fixed 80-byte slot** (section 9). It is small, has a constant size for ring indexing, and is sent unchanged in backfill batches. The cloud decodes it with the same registry.
-3. **One registry file** (`telemetry/schema/registry.json`) defines every key, field, unit, range, enumeration, alarm, and slot layout. Python code, generated C constants, and the reference document all come from it.
+There is no technical reason that rules JSON out. The ESP32-S3 builds a 1.4 KB message easily, and the server parses it with the standard library. The costs are:
 
-MessagePack is 8% smaller and would also work. CBOR is preferred for the standard, the diagnostic notation used in section 12, and the distinct byte-string type.
+| Cost | JSON | Binary (revision 1) |
+|---|---|---|
+| Data per month, not in storage [A] | 55 MB payload + 10 MB overhead | 13 MB + 10 MB |
+| Data per month, storage mode [A] | 24 MB | 8.5 MB |
+| Live view, per hour | 0.34 MB | 0.17 MB |
+| Backfill after a 14-day outage | 20 MB, 5.6 h at one message per second | 2.2 MB, 1.6 h |
+| MQTT buffer on the device | 4 KB [P] | 1 KB |
+| Outage record in flash | Binary in both cases; see section 9 | |
+
+If the data plan turns out to be small, these reduce volume without giving up JSON: send `status` less often, send `minute` every 2 minutes, or shorten names. The registry makes a later change of encoding possible without renaming anything.
+
+### Rules [P]
+
+1. UTF-8 JSON, one object per message, no extra whitespace on the link.
+2. Names are lowercase with underscores and end in the unit: `_v`, `_a`, `_w`, `_wh`, `_ah`, `_pct`, `_c`, `_s`, `_min`, `_dbm`, `_kb`.
+3. Numbers have a fixed count of decimals per field, written from integers. The firmware does not use floating point to format them.
+4. Times are ISO 8601 UTC to the second, for example `2027-01-15T17:21:00Z`.
+5. States, modes, alarms, and events are words, not codes. Codes that come from a device (Victron charge state, SRNE fault bits) stay as the device's numbers.
+6. One registry file (`telemetry/schema/registry.json`) lists every name, unit, decimal count, range, word, and alarm. Code and the reference document are generated from it or checked against it.
 
 ## 5. Transport and topics
 
@@ -80,419 +97,458 @@ Decided or proposed elsewhere: MQTT over TLS, started by the trailer, client cer
 
 `<id>` is a neutral device label such as `demo1`. It is set in git-ignored configuration and is never a serial number.
 
-| Topic | Type | Direction | QoS | Retained | Content |
-|---|---|---|---|---|---|
-| `tm/<id>/m` | Minute record | Out | 1 | No | Aggregates for one window |
-| `tm/<id>/s` | Status | Out | 1 | Yes | Snapshot of every value with state and age, energy totals, active alarms |
-| `tm/<id>/e` | Event | Out | 1 | No | Alarm raise or clear, state change |
-| `tm/<id>/l` | Live sample | Out | 0 [P] | No | Short snapshot every 5 s while requested |
-| `tm/<id>/b` | Backfill batch | Out | 1 | No | Up to 7 buffered slots |
-| `tm/<id>/c` | Thresholds report | Out | 1 | Yes | Thresholds in effect; result of the last request |
-| `tm/<id>/n` | Connection | Out | 1 | Yes | Birth message on connect; broker-sent last will on loss |
-| `tm/<id>/in/live` | Live-view request | In | 1 | No | Starts or extends 5 s reporting |
-| `tm/<id>/in/thr` | Alarm thresholds | In | 1 | No | Partial or full threshold set |
+| Topic | Direction | QoS | Retained | Content |
+|---|---|---|---|---|
+| `tm/<id>/minute` | Out | 1 | No | Average, minimum, and maximum for one window |
+| `tm/<id>/status` | Out | 1 | Yes | Every value now, energy totals, active alarms, system information |
+| `tm/<id>/event` | Out | 1 | No | Alarm raised or cleared, state change |
+| `tm/<id>/live` | Out | 0 [P] | No | Short snapshot every 5 s while requested |
+| `tm/<id>/config` | Out | 1 | Yes | Thresholds in effect; result of the last request |
+| `tm/<id>/backfill/minute` | Out | 1 | No | Buffered minute record, reduced field set |
+| `tm/<id>/backfill/event` | Out | 1 | No | Buffered event, same format as `event` |
+| `tm/<id>/in/live` | In | 1 | No | Starts or extends 5 s reporting |
+| `tm/<id>/in/thresholds` | In | 1 | No | Partial or full threshold set |
 
-The device may publish under `tm/<id>/` except `in/`, and subscribe to `tm/<id>/in/#` only. `tm/<id>/in/cmd` and `tm/<id>/a` (command result) are reserved for phase 3 and unused in phase 2. The firmware ignores any other inbound topic.
+The device may publish under `tm/<id>/` except `in/`, and subscribe to `tm/<id>/in/#` only. `tm/<id>/in/command` and `tm/<id>/result` are reserved for phase 3 and unused in phase 2. The firmware ignores any other inbound topic.
 
 ### When each message is sent [P]
 
-| Condition | `m` | `s` | `e` | `l` |
+| Condition | `minute` | `status` | `event` | `live` |
 |---|---|---|---|---|
 | Any mode except Storage | Every 60 s | Every 5 min | On occurrence | No |
 | Storage | Every 300 s | Every 5 min | On occurrence | No |
 | Live view requested | Unchanged | Unchanged | Unchanged | Every 5 s until 600 s after the last request |
-| Alarm raise or clear, mode, device, or input change | Unchanged | At once, at most one per 5 s | At once | Unchanged |
-| Connect or reconnect | Resumes | At once, after `n` | Resumes | No |
-| SOC reaches 10% | Unchanged | At once, reason "final" | At once | No |
+| Alarm raised or cleared; mode, device, or input change | Unchanged | At once, at most one per 5 s | At once | Unchanged |
+| Connect or reconnect | Resumes | At once | Resumes | No |
+| SOC reaches 10% | Unchanged | At once, reason `final` | At once | No |
 
-After a reconnect the order is `n`, `s`, `c`, then live traffic, with `b` batches at no more than one per 2 s, oldest first.
+After a reconnect the order is `status`, `config`, then live traffic, with backfill at no more than one message per second, oldest first.
 
 ## 6. Common rules
 
 ### Header
 
-| Key | Name | Type | Meaning |
-|---|---|---|---|
-| 0 | `v` | uint | Schema version (major). 1 |
-| 1 | `boot` | uint | Boot number. Stored on the device; plus 1 at each start |
-| 2 | `seq` | uint | Record number within the boot, from 1. Present in `m` and `e` only |
-| 3 | `t` | uint | UTC seconds. For `m`, the end of the window. 0 when `tq` = 2 |
-| 4 | `tq` | uint | Time quality: 0 set from network time in this boot; 1 from the clock chip, not confirmed in this boot; 2 never set. 1 and 2 are "time-uncertain" |
-| 5 | `up` | uint | Seconds since boot |
-| 6 | `id` | uint | Request number. Inbound messages only |
-| 7 | `exp` | uint | Expiry, UTC seconds. Inbound messages only |
+| Name | In | Meaning |
+|---|---|---|
+| `v` | All | Schema version. 1 |
+| `boot` | All outbound | Boot number. Stored on the device; plus 1 at each start |
+| `seq` | `minute`, `event` | Record number within the boot, from 1 |
+| `time` | All | UTC time. For `minute`, the end of the window. `null` if the clock was never set |
+| `time_uncertain` | All outbound | `true` until the clock has been set from network time in this boot |
+| `uptime_s` | All outbound | Seconds since boot |
+| `request`, `expires` | Inbound | Request number and expiry time |
 
-- `m` and `e` are records. (`boot`, `seq`) is unique, in order of creation, and the same in the live message and in the buffered slot.
-- `s`, `l`, `c`, and `n` are snapshots. The newest by (`boot`, `up`) wins.
-- A record with `tq` of 1 or 2 can be placed in time from any record of the same boot with `tq` = 0: `t = t_ref - (up_ref - up)`.
-- `n` carries a counter ID (`cid`), a random number chosen when the boot counter is created. A new `cid` tells the cloud that boot numbers restarted, for example after the flash was erased. The outage buffer is erased at the same time.
+- `minute` and `event` are records. (`boot`, `seq`) is unique, in order of creation, and the same in the live message and in the backfilled copy.
+- `status`, `live`, and `config` are snapshots. The newest by (`boot`, `uptime_s`) wins.
+- A record with an uncertain time can be placed from any record of the same boot with a certain time: `time = time_ref - (uptime_ref - uptime)`.
+- `status` carries `counter_id`, a random number chosen when the boot counter is created. A new value tells the cloud that boot numbers restarted, for example after the flash was erased. The outage buffer is erased at the same time.
 
-### Value state and age
+### Values, state, and age
 
-Every measured or derived value is a reading: an array that starts with its state and age.
+| Case | In the message |
+|---|---|
+| Valid and fresh | A number. Its age is the `age_s` of its device group |
+| Never received, unavailable, or stale | `null`, plus an entry in `not_valid`: `"soc_pct": {"state": "unavailable", "age_s": 3}` |
+| Device not installed | The value is omitted. The group holds only `"state": "not_installed"` |
 
-| State | Meaning | Snapshot form (`s`, `l`) | Aggregate form (`m`) |
-|---|---|---|---|
-| 0 never | Not received since boot | `[0]` | `[0]` |
-| 1 valid | Last value was well formed and is fresh | `[1, age, value]` | `[1, age, avg, min, max]` or `[1, age, last]` |
-| 2 unavailable | The device sent `---` or an unreadable value | `[2, age]` | `[2, age]`, plus values if any sample in the window was valid |
-| 3 stale | Was valid; not refreshed within the stale limit | `[3, age]` | `[3, age]`, plus values if any sample in the window was valid |
-
-- States 0 to 2 equal the library's values. State 3 is added by the firmware.
-- Stale limits [P]: VE.Direct 5 s, SRNE 15 s, StamPLC 30 s. A derived value takes the worst state and the largest age of its inputs.
-- Age is in seconds since the value was last received, capped at 65,535. In `m`, state and age are those at the end of the window.
-- **A snapshot has no value element unless the state is 1.** An unavailable SOC is `[2, age]`. There is no number to misread as 0.
-- A value of a device that is not installed is omitted.
-- Whether a field uses avg/min/max or last is fixed in the registry and never changes for that field.
-- Readers accept longer arrays and ignore the extra elements.
+- States in `not_valid`: `never` (not received since boot; no age), `unavailable` (the device sent `---` or an unreadable value), `stale` (was valid; not refreshed within the stale limit).
+- **An unavailable SOC is `null`. It is never 0.**
+- `never` and `unavailable` come from the VE.Direct library. `stale` is added by the firmware from the age. Stale limits [P]: VE.Direct 5 s, SRNE 15 s, StamPLC 30 s.
+- A derived value is not valid when any input is not valid. It takes the worst state and the largest age.
+- In `minute`, a value is `{"avg": .., "min": .., "max": ..}` or a single last value, as the field table says. It is `null` only if no sample in the window was valid. If the value was not valid at the end of the window, it is also listed in `not_valid`.
 
 ### Device state
 
-`dev` maps a device number to `[state, age]`, or `[state, age, coverage]` in `m`.
+Each device group (`shunt`, `orion`, `solar`) starts with:
 
-| State | Meaning |
+| Name | Meaning |
 |---|---|
-| 0 | Not installed. Sent as `[0]`. No values, no alarms |
-| 1 | Online. A valid frame arrived within the last 60 s |
-| 2 | Lost. No valid frame for 60 s, or none yet since boot |
+| `state` | `online`: a valid frame arrived in the last 60 s. `lost`: none for 60 s, or none yet since boot. `not_installed` |
+| `age_s` | Seconds since the last valid frame. `null` if none since boot |
+| `coverage_pct` | `minute` only. Share of seconds in the window with a fresh sample |
 
-Age is seconds since the last valid frame. Coverage is the percentage of seconds in the window that had a fresh sample. The "device lost" alarm keeps its own 60 s raise and clear delays, so a device that has not yet spoken after a restart is reported lost without an alarm.
-
-Devices: 1 SmartShunt, 2 Orion XS, 3 SRNE. Reserved: 4 to 8 packs, 9 heater, 10 relay board.
+The "device lost" alarm keeps its own 60 s raise and clear delays, so a device that has not yet spoken after a restart is reported `lost` without an alarm. Reserved group names: `pack1` to `pack5`, `heater`, `control`.
 
 ### Duplicates, backfill, and notifications
 
 | Rule | Detail |
 |---|---|
-| Duplicates | The cloud keeps one row per (`cid`, `boot`, `seq`). A live `m` replaces a backfilled copy; a backfilled copy never replaces a live one |
-| What is backfill | Everything on topic `b`. The device sends a record live only within 30 s of creating it [P]; after that it goes to the buffer |
-| Late live records | A live `e` with `tq` = 0 that arrives more than 300 s after its `t` is treated as backfill [P] |
-| Notifications | Sent only for a live alarm raise in `e`, or for an alarm that the connect-time `s` lists as active and the cloud did not know. Never from `b` |
+| Duplicates | The cloud keeps one row per (`counter_id`, `boot`, `seq`). A live `minute` replaces a backfilled copy; a backfilled copy never replaces a live one |
+| What is backfill | Everything on the `backfill/` topics. The device sends a record live only within 30 s of creating it [P]; after that it goes to the buffer |
+| Late live records | A live `event` with a certain time that arrives more than 300 s late is treated as backfill [P] |
+| Notifications | Sent only for a live `alarm_raised` event, or for an alarm that the connect-time `status` lists as active and the cloud did not know. Never from backfill |
 | Alarms that came and went during an outage | History only |
-| Restart during an alarm | The cloud keeps the alarm for 15 min after a boot event unless a clear event arrives, so the firmware's raise delay does not cause a second notification [P] |
+| Restart during an alarm | The cloud keeps the alarm for 15 min after a `boot` event unless a clear event arrives, so the firmware's raise delay does not cause a second notification [P] |
 
 The last three rows are requirements on the cloud (M2). They are listed here because the format has to support them.
 
-## 7. Message types
+## 7. Messages
 
-Keys 0 to 5 are the header. `val` holds readings keyed by field number (section 8).
-
-| Type | Keys |
+| Message | Content after the header |
 |---|---|
-| `m` | header with `seq`; 10 `mode`; 11 `dev`; 12 `val` (aggregates); 13 `al` (bit n set = alarm n active); 14 `win` (seconds) |
-| `s` | header; 10 `mode`; 11 `dev`; 12 `val` (all fields); 13 `al` as a list of `[alarm, level, seconds active]`; 15 `why`; 16 `tot` (energy totals, Wh, by field number); 17 `egen`; 18 `sys` |
-| `l` | header; 10 `mode`; 12 `val` (12 fields); 13 `al` (bits) |
-| `e` | header with `seq`; 20 `ev`; 21 `al`; 22 `lvl`; 23 `a`; 24 `b`; 25 `c` |
-| `b` | 0 `v`; 30 `slot` (slot size in bytes); 31 `recs` (byte string of whole slots) |
-| `c` | header; 40 `thr` (alarm number to `[raise, clear, delay s]`); 41 `rid` (request answered); 42 `res`; 43 `bad` (alarm numbers rejected); 44 `crev` (revision); 45 `rsv` (storage reserve target, 0.1%) |
-| `n` | header; 50 `on` (1 birth, 0 last will); 51 `fw`; 52 `rev` (registry revision); 53 `rst` (reset reason); 54 `cid`; 55 `devs` (device to `[product ID, firmware]`); 56 `lay` (slot layouts in use); 57 `slot` |
-| `in/live` | 0 `v`; 3 `t`; 6 `id`; 7 `exp` |
-| `in/thr` | 0 `v`; 3 `t`; 6 `id`; 7 `exp`; 40 `thr` |
+| `minute` | `mode`, `window_s`, groups `shunt`, `orion`, `solar`, `plc`, `inputs`, `derived`, `alarms` (names of active alarms), `not_valid` |
+| `status` | `reason`, `mode`, the same groups with every field, `totals`, `alarms` (name, level, seconds active), `not_valid`, `system` |
+| `live` | `mode`, 12 values without groups, `alarms`, `not_valid` |
+| `event` | `event`, then the names in the event table |
+| `config` | `revision`, `request` (the request answered), `result`, `rejected` (alarm names), `reserve_target_pct`, `thresholds` |
+| `backfill/minute` | As `minute`, with the reduced field set of section 9 and no ages |
+| `backfill/event` | As `event` |
+| `in/live` | `v`, `request`, `time`, `expires` |
+| `in/thresholds` | `v`, `request`, `time`, `expires`, `thresholds` (alarm name to `raise`, `clear`, `delay_s`) |
 
-- `tot` holds lifetime counters. They are stored on the device and never decrease. `egen` rises by 1 if they are ever reset, so the cloud can tell a reset from a step. Energy per day and per event is computed in the cloud from differences.
-- `sys`: 1 WiFi signal (dBm), 2 free memory (KB), 3 slots waiting for backfill, 4 slots overwritten since boot, 5 live-view seconds left.
-- `why`: 1 interval, 2 state change, 3 alarm, 4 connect, 5 final before low-SOC shutdown.
-- `res`: 0 applied, 1 out of range, 2 clear level on the wrong side of the raise level, 3 unknown alarm, 4 expired, 5 unsupported version, 6 malformed. A request is applied whole or not at all.
-- The last will is the fixed payload `{0: 1, 1: <boot>, 50: 0}`.
+- `totals`: lifetime energy counters in Wh. They are stored on the device and never decrease. `reset_count` rises by 1 if they are ever reset, so the cloud can tell a reset from a step. Energy per day and per event is computed in the cloud from differences.
+- `system`: `firmware`, `reset_reason`, `counter_id`, `backfill_waiting`, `backfill_lost`, `live_s_left`.
+- `reason`: `interval`, `change`, `alarm`, `connect`, `final`.
+- `result`: `applied`, `out_of_range`, `wrong_order`, `unknown_alarm`, `expired`, `unsupported_version`, `malformed`. A request is applied whole or not at all.
+- Modes: `not_set`, `storage`, `shore`, `event`, `vehicle_charge`, `emergency`, `bypass` (VISION section 5).
+- Levels: `information`, `warning`, `critical`.
 - Serial numbers are never sent. The VE.Direct `SER#` field is not read.
 
-### Modes
+### Events
 
-0 not set, 1 storage, 2 shore, 3 event, 4 vehicle charge, 5 emergency, 6 bypass (VISION section 5).
+| `event` | Other names |
+|---|---|
+| `alarm_raised` | `alarm`, `level`, `value`, `threshold`, `fault_code` (device faults only) |
+| `alarm_cleared` | `alarm`, `level`, `value`, `active_s` |
+| `mode_changed` | `mode`, `previous` |
+| `device_changed` | `device`, `state`, `previous` |
+| `input_changed` | `input`, `value` |
+| `boot` | `reset_reason`, `firmware` |
+| `clock_set` | `source` (`network` or `rtc`), `step_s` |
+| `link_restored` | `outage_s`, `waiting` |
+| `buffer_overflow` | `lost` |
+| `thresholds_changed` | `request`, `revision` |
+| `final_status` | `soc_pct` |
 
-### Events (`ev`)
-
-| `ev` | Event | `al`, `lvl` | `a` | `b` | `c` |
-|---|---|---|---|---|---|
-| 1 | Alarm raised | Alarm, level | Value | Threshold | Fault code |
-| 2 | Alarm cleared | Alarm, level | Value | Clear level | Seconds active |
-| 3 | Mode changed | | New | Old | |
-| 4 | Device state changed | | Device | New | Old |
-| 5 | Input changed | | Field | New value | |
-| 6 | Boot | | Reset reason | | |
-| 7 | Clock set | | Source: 1 network, 2 clock chip | Step in seconds; 0 if it was unset | |
-| 8 | Link restored | | Outage seconds | Slots waiting | |
-| 9 | Buffer overflow | | Slots overwritten | | |
-| 10 | Thresholds changed | | Request | Revision | |
-| 11 | Final status sent | | SOC | | |
-
-12 to 31 are reserved. 32 and above are reserved for phase 3 control events. Levels: 1 information, 2 warning, 3 critical.
+Phase 3 adds control events with new names. Nothing here changes.
 
 ## 8. Fields and alarms
 
 ### Field table
 
-All values are integers. "m" shows the aggregate carried in the minute record: A = average, minimum, and maximum; L = last value. "Slot" shows what the 80-byte slot keeps.
+"Dec" is the count of decimals. "Minute" shows what the minute record carries: A = average, minimum, and maximum; L = last value. "Backfill" shows what survives in the outage buffer.
 
-| No. | Name | Source | Unit | Range | m | l | Slot |
+| Name | Group | Source | Dec | Range | Minute | Live | Backfill |
 |---|---|---|---|---|---|---|---|
-| 10 | `batt_v` | Shunt `V` | mV | 0 to 20,000 | A | Yes | avg, min, max |
-| 11 | `batt_i` | Shunt `I`, + charge | 10 mA | -50,000 to 50,000 | A | Yes | avg, min, max; limited to +/-327.67 A |
-| 12 | `batt_p` | Shunt `P` | W | -7,000 to 7,000 | | | |
-| 13 | `soc` | Shunt `SOC` | 0.1% | 0 to 1,000 | L | Yes | last |
-| 14 | `ce` | Shunt `CE` | 0.1 Ah | -6,000 to 0 | | | |
-| 15 | `ttg` | Shunt `TTG` | min | -1 = not discharging; 0 to 65,535 | | | |
-| 16 | `batt_t` | Shunt `T` | 0.1 °C (source gives whole degrees) | -400 to 850 | L | Yes | last, whole °C |
-| 17 | `sh_ar` | Shunt `AR` | Bit mask | 0 to 65,535 | | | |
-| 18 | `sync_age` | Shunt `H9` | min | 0 to 1,000,000 | | | |
-| 19 | `sh_e_dis` | Shunt `H17` | Wh | 0 to 4.2e9 | | | |
-| 20 | `sh_e_chg` | Shunt `H18` | Wh | 0 to 4.2e9 | | | |
-| 30 | `or_vin` | Orion `DC_IN_V` | mV | 0 to 20,000 | A | Yes | avg |
-| 31 | `or_iin` | Orion `DC_IN_I` | 10 mA | 0 to 6,000 | A | | max |
-| 32 | `or_pin` | Orion `DC_IN_P` | W | 0 to 1,000 | | | |
-| 33 | `or_vout` | Orion `V` | mV | 0 to 20,000 | | | |
-| 34 | `or_iout` | Orion `I` | 10 mA | 0 to 6,000 | A | Yes | avg, min, max |
-| 36 | `or_cs` | Orion `CS` | Victron state code | 0 to 255 | L | | last |
-| 37 | `or_off` | Orion `OR` | Bit mask | 0 to 4.2e9 | | | |
-| 38 | `or_err` | Orion `ERR` | Victron error code | 0 to 255 | L | | |
-| 39 | `or_t` | Orion HEX poll [P] | 0.1 °C | -400 to 1,000 | | | |
-| 50 | `pv_v` | SRNE [V] | 10 mV | 0 to 15,000 | A | | |
-| 51 | `pv_i` | SRNE [V] | 10 mA | 0 to 5,000 | | | |
-| 52 | `pv_p` | SRNE [V] | W | 0 to 800 | A | Yes | avg, min, max |
-| 53 | `sol_i` | SRNE charge current [V] | 10 mA | 0 to 6,000 | A | Yes | avg |
-| 54 | `sol_cs` | SRNE charge state [V] | Code | 0 to 15 | L | | last |
-| 55 | `sol_fault` | SRNE fault bits [V] | Bit mask | 0 to 4.2e9 | | | |
-| 56 | `sol_t` | SRNE controller temperature [V] | 0.1 °C | -400 to 1,000 | L | | |
-| 57 | `sol_tb` | SRNE battery probe, if fitted [V] | 0.1 °C | -400 to 850 | | | |
-| 58 | `sol_day` | SRNE daily yield [V] | Wh | 0 to 10,000 | | | |
-| 70 | `plc_v` | StamPLC supply voltage | mV | 0 to 36,000 | A | | min |
-| 71 | `plc_t` | StamPLC enclosure temperature | 0.1 °C | -400 to 1,000 | L | | last, whole °C |
-| 90 | `ac_on` | Input: AC circuit energized | 0 or 1 | | L | Yes | 2 bits |
-| 91 | `inv_cmd` | Input: inverter commanded | 0 or 1 | | L | Yes | 2 bits |
-| 100 | `load_i` | Solar + Orion output - shunt | 10 mA | -1,000 to 40,000 | A | Yes | avg, min, max |
-| 102 | `rt_15` | Runtime, 15 min load | min | -1 = not discharging; 0 to 65,535 | | Yes | |
-| 103 | `rt_60` | Runtime, 60 min load | min | Same | | | |
-| 104 | `ttf` | Time to full | min | -1 = not charging; 0 to 65,535 | | | |
-| 105 | `ac_src` | AC source: 0 unknown, 1 shore, 2 inverter, 3 none | Code | 0 to 3 | | | |
-| 110 | `e_sol` | Solar energy to the bank, lifetime | Wh | 0 to 4.2e9 | | | |
-| 111 | `e_or` | Orion output energy, lifetime | Wh | 0 to 4.2e9 | | | |
-| 112 | `e_load` | Load energy, lifetime | Wh | 0 to 4.2e9 | | | |
+| `battery_v` | shunt | Shunt `V` | 3 | 0 to 20 | A | Yes | avg, min, max |
+| `battery_a` | shunt | Shunt `I`, + charge | 2 | -500 to 500 | A | Yes | avg, min, max; limited to +/-327.67 |
+| `battery_w` | shunt | Shunt `P` | 0 | -7,000 to 7,000 | | | |
+| `soc_pct` | shunt | Shunt `SOC` | 1 | 0 to 100 | L | Yes | last |
+| `consumed_ah` | shunt | Shunt `CE` | 1 | -600 to 0 | | | |
+| `time_to_go_min` | shunt | Shunt `TTG` | 0 | -1 = not discharging; 0 to 65,535 | | | |
+| `battery_temp_c` | shunt | Shunt `T` (whole degrees) | 0 | -40 to 85 | L | Yes | last |
+| `shunt_alarm_bits` | shunt | Shunt `AR` | 0 | 0 to 65,535 | | | |
+| `since_full_charge_min` | shunt | Shunt `H9` | 0 | 0 to 1,000,000 | | | |
+| `shunt_discharged_wh` | shunt | Shunt `H17` | 0 | 0 to 4.2e9 | | | |
+| `shunt_charged_wh` | shunt | Shunt `H18` | 0 | 0 to 4.2e9 | | | |
+| `orion_in_v` | orion | Orion `DC_IN_V` | 2 | 0 to 20 | A | Yes | avg |
+| `orion_in_a` | orion | Orion `DC_IN_I` | 1 | 0 to 60 | A | | max |
+| `orion_in_w` | orion | Orion `DC_IN_P` | 0 | 0 to 1,000 | | | |
+| `orion_out_v` | orion | Orion `V` | 3 | 0 to 20 | | | |
+| `orion_out_a` | orion | Orion `I` | 2 | 0 to 60 | A | Yes | avg, min, max |
+| `orion_state` | orion | Orion `CS` (Victron code) | 0 | 0 to 255 | L | | last |
+| `orion_off_bits` | orion | Orion `OR` | 0 | 0 to 4.2e9 | | | |
+| `orion_error` | orion | Orion `ERR` (Victron code) | 0 | 0 to 255 | L | | |
+| `orion_temp_c` | orion | Orion HEX poll [P] | 1 | -40 to 100 | | | |
+| `pv_v` | solar | SRNE [V] | 1 | 0 to 150 | A | | |
+| `pv_a` | solar | SRNE [V] | 2 | 0 to 50 | | | |
+| `pv_w` | solar | SRNE [V] | 0 | 0 to 800 | A | Yes | avg, min, max |
+| `solar_a` | solar | SRNE charge current [V] | 2 | 0 to 60 | A | Yes | avg |
+| `solar_state` | solar | SRNE charge state [V] | 0 | 0 to 15 | L | | last |
+| `solar_fault_bits` | solar | SRNE fault bits [V] | 0 | 0 to 4.2e9 | | | |
+| `solar_temp_c` | solar | SRNE controller temperature [V] | 0 | -40 to 100 | L | | |
+| `solar_battery_temp_c` | solar | SRNE battery probe, if fitted [V] | 0 | -40 to 85 | | | |
+| `solar_today_wh` | solar | SRNE daily yield [V] | 0 | 0 to 10,000 | | | |
+| `plc_v` | plc | StamPLC supply voltage | 2 | 0 to 36 | A | | min |
+| `enclosure_temp_c` | plc | StamPLC enclosure temperature | 1 | -40 to 100 | L | | last, whole degrees |
+| `wifi_dbm` | plc | WiFi signal | 0 | -120 to 0 | | | |
+| `free_kb` | plc | Free memory | 0 | 0 to 512 | | | |
+| `ac_on` | inputs | AC circuit energized | | `true`, `false` | L | Yes | Yes |
+| `inverter_cmd` | inputs | Inverter commanded | | `true`, `false` | L | Yes | Yes |
+| `load_a` | derived | Solar + Orion output - shunt | 2 | -10 to 400 | A | Yes | avg, min, max |
+| `runtime_15_min` | derived | Runtime at the 15 min load | 0 | -1 = not discharging; 0 to 65,535 | | Yes | |
+| `runtime_60_min` | derived | Runtime at the 60 min load | 0 | Same | | | |
+| `time_to_full_min` | derived | Time to full | 0 | -1 = not charging; 0 to 65,535 | | | |
+| `ac_source` | derived | `shore`, `inverter`, `none`, `unknown` | | | | | |
+| `solar_wh`, `orion_wh`, `load_wh` | totals | Lifetime energy | 0 | 0 to 4.2e9 | | | |
 
-- Every field from 10 to 105 is in `s`. Fields 110 to 112 are in `tot`.
+- Every field is in `status`.
 - The SRNE's own SOC is not a field. The SmartShunt is the only SOC source.
 - Power for the Orion output, solar charge, and load is voltage times current, computed by the reader.
-- Reserved: 120 to 169 pack data (ten numbers per pack), 200 to 219 control states, 220 to 229 heater, 230 to 255 spare.
 
 ### Alarms
 
-Defaults are from MONITORING section 7. "Accepted range" is what the device allows for the raise level in an `in/thr` message [P]. Thresholds use the unit of the source field.
+Defaults are from MONITORING section 7. "Accepted range" is what the device allows for the raise level in an `in/thresholds` message [P].
 
-| No. | Alarm | Raise | Clear | Delay, s | Level | Accepted range |
-|---|---|---|---|---|---|---|
-| 1 | Battery low | `soc` < 400 | > 450 | 300 | Warning | 200 to 800 |
-| 2 | Battery critical | `soc` < 250 | > 300 | 60 | Critical | 100 to 500 |
-| 3 | Low voltage | `batt_v` < 12,000 | > 12,800 | 60 | Critical | 11,000 to 12,800 |
-| 4 | Runtime short (event mode) | `rt_15` < 120 | > 180 | 600 | Warning | 30 to 720 |
-| 5 | Battery cold | `batt_t` < 50 | > 70 | 60 [A] | Warning | 0 to 150 |
-| 6 | Battery hot | `batt_t` > 450 | < 420 | 60 [A] | Critical | 350 to 550 |
-| 7 | Enclosure hot | `plc_t` > 400 | < 370 | 60 [A] | Warning | 300 to 500 |
-| 8, 9, 10 | Shunt, Orion, SRNE lost | No valid frame for 60 s | 60 s of valid frames | | Warning | 30 to 600 |
-| 11 | Possible pack offline | Not defined yet | | | Warning | Not settable |
-| 12, 13, 14 | Shunt, Orion, SRNE fault | Device reports a fault | Fault clears | 0 | By fault | Not settable |
-| 15 | No solar (not in storage) | `sol_day` < 100 at dusk | Next day | | Information | 0 to 2,000 |
-| 16 | SOC not synchronized | `sync_age` > 14 days; 75 in storage | Full charge | | Information | 1 to 120 days |
-| 17 | Shore lost (shore and storage modes) | `ac_on` = 0 and `inv_cmd` = 0 for 60 s | `ac_on` = 1 | | Warning | 10 to 600 s |
-| 18 | Reserve low (storage) | `soc` more than 100 below target | Less than 50 below [A] | 300 [A] | Warning | 50 to 300 |
-| 19 | Not charging | Phase 3 | | | | |
+| Alarm | Raise | Clear | Delay, s | Level | Accepted range |
+|---|---|---|---|---|---|
+| `battery_low` | `soc_pct` < 40.0 | > 45.0 | 300 | Warning | 20 to 80 |
+| `battery_critical` | `soc_pct` < 25.0 | > 30.0 | 60 | Critical | 10 to 50 |
+| `low_voltage` | `battery_v` < 12.000 | > 12.800 | 60 | Critical | 11.0 to 12.8 |
+| `runtime_short` (event mode) | `runtime_15_min` < 120 | > 180 | 600 | Warning | 30 to 720 |
+| `battery_cold` | `battery_temp_c` < 5 | > 7 | 60 [A] | Warning | 0 to 15 |
+| `battery_hot` | `battery_temp_c` > 45 | < 42 | 60 [A] | Critical | 35 to 55 |
+| `enclosure_hot` | `enclosure_temp_c` > 40.0 | < 37.0 | 60 [A] | Warning | 30 to 50 |
+| `shunt_lost`, `orion_lost`, `solar_lost` | No valid frame for 60 s | 60 s of valid frames | | Warning | 30 to 600 s |
+| `pack_offline` | Not defined yet | | | Warning | Not settable |
+| `shunt_fault`, `orion_fault`, `solar_fault` | Device reports a fault | Fault clears | 0 | By fault | Not settable |
+| `no_solar` (not in storage) | `solar_today_wh` < 100 at dusk | Next day | | Information | 0 to 2,000 |
+| `soc_not_synced` | `since_full_charge_min` over 14 days; 75 in storage | Full charge | | Information | 1 to 120 days |
+| `shore_lost` (shore and storage modes) | `ac_on` and `inverter_cmd` both false for 60 s | `ac_on` true | | Warning | 10 to 600 s |
+| `reserve_low` (storage) | `soc_pct` more than 10.0 below target | Less than 5.0 below [A] | 300 [A] | Warning | 5 to 30 |
+| `not_charging` | Phase 3 | | | | |
 
-- For alarms 8, 9, 10, and 17 the threshold is a time in seconds. Where the table has no clear level or delay, the message carries `null` or 0.
-- 20 to 31 are reserved. The device never sends the cloud's "trailer offline" alarm.
+- The device never sends the cloud's "trailer offline" alarm.
 - An alarm whose source value is not valid keeps its current state. It is neither raised nor cleared.
-- "Dusk" for alarm 15 is taken from PV voltage, so no location is stored on the device or sent [P].
+- "Dusk" for `no_solar` is taken from PV voltage, so no location is stored on the device or sent [P].
 
-## 9. Outage slot
+## 9. Outage buffer
+
+The buffer is inside the firmware. It is built in M4, not M1. M1 fixes only which fields survive an outage (the Backfill column in section 8), so that the simulator and the cloud see what the firmware will send.
+
+### Why not store JSON
+
+A backfill minute record is 787 bytes as JSON. Two weeks is 15.9 MB. The 8 MB flash has about 1.9 MB free after two 3 MB application slots [A].
 
 ### Is 64 bytes realistic?
 
-| Slot | Contents | Spare bytes | 14 days | Days in 1.5 MiB |
+| Record | Contents | Spare bytes | 14 days | Days in 1.5 MiB |
 |---|---|---|---|---|
-| 64 bytes | Header without `up`; avg/min/max for `batt_v` and `batt_i`; avg and max for `or_iout`, `pv_p`, `load_i`; one coverage byte for all devices | 0 | 1.31 MB | 16.8 |
-| **80 bytes** [P] | As below | 2 | 1.62 MB | 13.6 |
-| 96 bytes | 80-byte set plus avg/min/max for `or_vin` and `plc_v`, with 8 spare | 8 | 1.97 MB | 11.2 |
+| 64 bytes | No uptime; avg/min/max for `battery_v` and `battery_a`; avg and max for `orion_out_a`, `pv_w`, `load_a`; one coverage figure for all devices | 0 | 1.31 MB | 16.8 |
+| **80 bytes** [P] | The Backfill column in section 8, with uptime and coverage per device | 2 | 1.62 MB | 13.6 |
 | 100 bytes | avg/min/max for all ten fast values | 0 | 2.06 MB | 10.6 |
 
-64 bytes works only as a reduced set with nothing spare, and it needs `t` to carry uptime when the clock is unset. 80 bytes is recommended. Figures assume 4,096-byte flash sectors with a 16-byte sector header, one-minute records, and no event slots. In storage mode, records are 5 minutes apart, so the same space lasts five times longer.
+64 bytes works only as a reduced set with nothing spare. 80 bytes is recommended. Figures assume 4,096-byte flash sectors with a 16-byte sector header and one-minute records. In storage mode, records are 5 minutes apart, so the same space lasts five times longer. The last hour in RAM is 60 records, or 4.8 KB. No PSRAM is needed.
 
-Flash space [A]: 8 MB less two 3 MB application slots for over-the-air update and about 0.1 MB of system partitions leaves about 1.9 MB. A 1.5 MiB buffer fits; a 2 MB buffer does not unless the application slots are smaller. Measure the application size in M3 [V].
+### Proposed 80-byte record for M4 [P]
 
-The last hour in RAM is 60 slots, or 4.8 KB. No PSRAM is needed.
+Little-endian. Voltages in mV, currents in 10 mA, power in W, SOC in 0.1%, temperatures in whole °C.
 
-### Layout 1: minute record, 80 bytes, little-endian [P]
+| Offset | Size | Content |
+|---|---|---|
+| 0 | 16 | Layout number (1), flags (bit 0 = time uncertain), `boot` (u16), `seq` (u32), time (u32, UTC seconds), `uptime_s` (u32) |
+| 16 | 5 | `window_s` (u16), mode, device states (2 bits each), inputs (2 bits each) |
+| 21 | 3 | Coverage per device, 0.5% steps |
+| 24 | 8 | Active alarm bits (u32); value states (u32, 2 bits each) |
+| 32 | 16 | `battery_v` avg, min, max (u16); `battery_a` avg, min, max (i16); `soc_pct` (u16); `battery_temp_c`, `enclosure_temp_c` (i8) |
+| 48 | 12 | `orion_in_v` avg (u16); `orion_in_a` max (i16); `orion_out_a` avg, min, max (i16); `orion_state`, `solar_state` (u8) |
+| 60 | 16 | `pv_w` avg, min, max (u16); `solar_a` avg (i16); `plc_v` min (u16); `load_a` avg, min, max (i16) |
+| 76 | 4 | Reserved (2 bytes), CRC-16 (2 bytes) |
 
-| Offset | Size | Type | Content |
-|---|---|---|---|
-| 0 | 1 | u8 | Layout number: 1 |
-| 1 | 1 | u8 | Bits 0 and 1: `tq`. Others 0 |
-| 2 | 2 | u16 | `boot` |
-| 4 | 4 | u32 | `seq` |
-| 8 | 4 | u32 | `t` |
-| 12 | 4 | u32 | `up` |
-| 16 | 2 | u16 | `win` |
-| 18 | 1 | u8 | `mode` in the low 4 bits |
-| 19 | 1 | u8 | Device states, 2 bits each: shunt, Orion, SRNE, spare |
-| 20 | 1 | u8 | Inputs, 2 bits each (0 not installed, 1 off, 2 on): `ac_on`, `inv_cmd`, 2 spare |
-| 21 | 3 | u8 x 3 | Coverage per device, 0 to 200 in 0.5% steps; 255 not installed |
-| 24 | 4 | u32 | Alarm bits 1 to 31 |
-| 28 | 4 | u32 | Value states, 2 bits each, in the order of the value fields below; 2 spare |
-| 32 | 6 | u16 x 3 | `batt_v` avg, min, max |
-| 38 | 6 | i16 x 3 | `batt_i` avg, min, max |
-| 44 | 2 | u16 | `soc` |
-| 46 | 1 | i8 | `batt_t`, °C |
-| 47 | 1 | i8 | `plc_t`, °C |
-| 48 | 2 | u16 | `or_vin` avg |
-| 50 | 2 | i16 | `or_iin` max |
-| 52 | 6 | i16 x 3 | `or_iout` avg, min, max |
-| 58 | 1 | u8 | `or_cs` |
-| 59 | 1 | u8 | `sol_cs` |
-| 60 | 6 | u16 x 3 | `pv_p` avg, min, max |
-| 66 | 2 | i16 | `sol_i` avg |
-| 68 | 2 | u16 | `plc_v` min |
-| 70 | 6 | i16 x 3 | `load_i` avg, min, max |
-| 76 | 2 | | Reserved, 0 |
-| 78 | 2 | u16 | CRC-16/CCITT-FALSE of bytes 0 to 77 |
-
-- A value with no valid sample in the window holds the "no data" pattern, never 0: `0xFFFF` for u16, `0x8000` for i16, `0x80` for i8, `0xFF` for u8.
-- Values outside the type's range are limited to the nearest end of the range.
-- The slot is a projection of `m`. Decoding a slot gives the same record as the live message, with fewer fields and temperatures rounded to 1 °C.
-- Layout 2 is the event record: the same 16-byte header, then `ev`, `al`, `lvl` (one byte each), one pad byte, `a`, `b`, `c` (i32 each), zeros, and the CRC.
-- A flash byte of `0xFF` at offset 0 marks an empty slot.
-- Room for phase 3: 2 reserved bytes, 6 flag bits, 4 mode bits, and spare 2-bit positions for one device, two inputs, and two values. Pack data needs a new layout number.
+A value with no valid sample holds an "all ones" no-data pattern, never 0. An event uses the same 80-byte record with a different layout number. A later firmware can change this layout without touching the cloud, because only JSON is sent.
 
 ## 10. Versioning rules
 
-1. `v` is the major version and is in every message. It changes only for a breaking change.
-2. Adding a key, field, enumeration value, alarm, event, message type, or slot layout is not a breaking change. It raises the registry revision, which `n` reports as `rev`.
-3. Readers ignore keys, field numbers, enumeration values, topics, and trailing array elements that they do not know.
-4. A reader that meets an unknown slot layout number stores the raw slot and carries on. It can decode the slot after an update.
-5. A key number, field number, alarm number, or enumeration value is never reused or given a new meaning. A unit or aggregate type never changes; a new unit gets a new field number.
-6. Key 0 is always `v`, and every message is always a CBOR map.
-7. The cloud is updated before the firmware. The cloud reads major version `v` and `v` - 1.
-8. A device rejects an inbound message whose `v` it does not support, with `res` = 5.
+1. `v` is in every message. It changes only for a breaking change.
+2. Adding a name, a word (mode, state, alarm, event, reason, result), a group, or a topic is not a breaking change.
+3. Readers ignore names, words, groups, and topics that they do not know.
+4. A name is never reused with a new meaning. A unit or decimal count never changes; a new unit gets a new name.
+5. Every message is a JSON object and always has `v`.
+6. The cloud is updated before the firmware. The cloud reads version `v` and `v` - 1.
+7. A device rejects an inbound message whose `v` it does not support, with result `unsupported_version`.
 
 ## 11. Budgets
 
-| Message | Typical, bytes | Worst case, bytes | Notes |
-|---|---|---|---|
-| `m` | 233 | 306 | Worst case: every value at its limit, every age at the cap |
-| `s` | 348 | 611 | Worst case also has 8 alarms active for 58 days. Not reachable in practice |
-| `l` | 109 | 147 | |
-| `e` | 31 to 39 | 54 | |
-| `b` | 572 | 572 | 7 slots of 80 bytes |
-| `c` | 153 | 219 | |
-| `n` | 78; last will 9 | 168 | Worst case: ten devices listed |
-| `in/live`, `in/thr` | 19, 33 | 19, 178 | Worst case: all 14 settable alarms in one request |
+| Message | Typical, bytes | Limit [P] |
+|---|---|---|
+| `minute` | 985 | 2,048 |
+| `status` | 1,400 | 2,048 |
+| `live` | 338 | 2,048 |
+| `event` | 194 | 2,048 |
+| `config` | 835 | 2,048 |
+| `backfill/minute` | 787 | 2,048 |
+| `in/live`, `in/thresholds` | 85, 156 | 2,048 |
 
-The 600-byte figure is treated as a budget for typical traffic. The firmware MQTT buffer is set to 1,024 bytes [P]. A test fails the build if a typical message passes 600 bytes or any message passes 1,024.
+The firmware MQTT buffer is 4,096 bytes [P]. A test fails the build if any message passes 2,048 bytes.
 
 | Traffic | Estimate [A] |
 |---|---|
-| Not in storage | 13 MB payload + 10 MB overhead per month. Overhead is taken as 200 bytes per QoS 1 publish for TCP, TLS, MQTT, and the acknowledgement |
-| Storage | 8.5 MB per month |
-| Live view | 0.17 MB per hour |
-| Backfill of 14 days | 2,880 messages, 2.2 MB, 96 minutes at one per 2 s |
+| Not in storage | 55 MB payload + 10 MB overhead per month. Overhead is taken as 200 bytes per QoS 1 publish for TCP, TLS, MQTT, and the acknowledgement |
+| Storage | 24 MB per month |
+| Live view | 0.34 MB per hour |
+| Backfill of 14 days | 20,160 messages, 20 MB, 5.6 h at one per second |
 
-The server needs nothing from M1 at run time except the registry and the codec, which use the standard library only.
+The server parses these messages with the standard library. Memory use is negligible against 512 MB.
 
 ## 12. Worked examples
 
-CBOR diagnostic notation, with byte counts for the payload only. Time 1800033660 is 2027-01-15 17:21:00 UTC. All values are invented.
+Shown indented for reading. Byte counts are for the message as sent, without whitespace. All values are invented.
 
-**M. Minute record, 233 bytes.** Event mode, 60 s window, solar charging, inverter load, Orion idle.
+**`minute`, 985 bytes.** Event mode, 60 s window, solar charging, inverter load, Orion idle.
 
-```
-{0: 1, 1: 42, 2: 18211, 3: 1800033660, 4: 0, 5: 1092660, 10: 3,
- 11: {1: [1, 0, 100], 2: [1, 0, 100], 3: [1, 2, 100]},
- 12: {10: [1, 0, 13012, 12870, 13094], 11: [1, 0, -3890, -8410, -1220], 13: [1, 0, 873],
-  16: [1, 0, 180], 30: [1, 0, 20, 0, 40], 31: [1, 0, 0, 0, 0], 34: [1, 0, 0, 0, 0],
-  36: [1, 0, 0], 38: [1, 0, 0], 50: [1, 2, 3810, 3620, 3980], 52: [1, 2, 412, 380, 436],
-  53: [1, 2, 3110, 2870, 3290], 54: [1, 2, 2], 56: [1, 2, 310],
-  70: [1, 4, 12990, 12850, 13070], 71: [1, 4, 290], 90: [1, 0, 1], 91: [1, 0, 1],
-  100: [1, 0, 7000, 4210, 11530]},
- 13: 0, 14: 60}
-```
-
-Reading field 11: valid, age 0 s, average -38.90 A, minimum -84.10 A, maximum -12.20 A.
-
-**S. Status, 348 bytes.** Same moment. One active alarm (battery low, warning, for 5,400 s). Orion temperature and SRNE battery probe never received.
-
-```
-{0: 1, 1: 42, 3: 1800033660, 4: 0, 5: 1092660, 10: 3,
- 11: {1: [1, 0], 2: [1, 0], 3: [1, 2]},
- 12: {10: [1, 0, 13020], 11: [1, 0, -4120], 12: [1, 0, -536], 13: [1, 0, 873],
-  14: [1, 0, -635], 15: [1, 0, 1012], 16: [1, 0, 180], 17: [1, 0, 0], 18: [1, 1, 4310],
-  19: [1, 1, 412360], 20: [1, 1, 436100], 30: [1, 0, 20], 31: [1, 0, 0], 32: [1, 0, 0],
-  33: [1, 0, 13020], 34: [1, 0, 0], 36: [1, 0, 0], 37: [1, 0, 1], 38: [1, 0, 0], 39: [0],
-  50: [1, 2, 3810], 51: [1, 2, 1100], 52: [1, 2, 412], 53: [1, 2, 3110], 54: [1, 2, 2],
-  55: [1, 2, 0], 56: [1, 2, 310], 57: [0], 58: [1, 2, 1460], 70: [1, 4, 12990],
-  71: [1, 4, 290], 90: [1, 0, 1], 91: [1, 0, 1], 100: [1, 0, 7230], 102: [1, 0, 1240],
-  103: [1, 0, 1410], 104: [1, 0, -1], 105: [1, 0, 2]},
- 13: [[1, 2, 5400]], 15: 1, 16: {110: 1234567, 111: 2345678, 112: 3456789}, 17: 1,
- 18: {1: -67, 2: 142, 3: 0, 4: 0, 5: 0}}
-```
-
-With an unsynchronized shunt, fields 13, 14, and 15 become `[2, 0]`: 3 bytes each, and no number.
-
-**L. Live sample, 109 bytes.**
-
-```
-{0: 1, 1: 42, 3: 1800033660, 4: 0, 5: 1092660, 10: 3,
- 12: {10: [1, 0, 13020], 11: [1, 0, -4120], 13: [1, 0, 873], 16: [1, 0, 180], 30: [1, 0, 20],
-  34: [1, 0, 0], 52: [1, 2, 412], 53: [1, 2, 3110], 90: [1, 0, 1], 91: [1, 0, 1],
-  100: [1, 0, 7230], 102: [1, 0, 1240]},
- 13: 0}
+```json
+{
+  "v": 1, "boot": 42, "seq": 18211,
+  "time": "2027-01-15T17:21:00Z", "time_uncertain": false, "uptime_s": 1092660,
+  "mode": "event", "window_s": 60,
+  "shunt": {
+    "state": "online", "age_s": 0, "coverage_pct": 100,
+    "battery_v": {"avg": 13.012, "min": 12.870, "max": 13.094},
+    "battery_a": {"avg": -38.90, "min": -84.10, "max": -12.20},
+    "soc_pct": 87.3,
+    "battery_temp_c": 18
+  },
+  "orion": {
+    "state": "online", "age_s": 0, "coverage_pct": 100,
+    "orion_in_v": {"avg": 0.02, "min": 0.00, "max": 0.04},
+    "orion_in_a": {"avg": 0.0, "min": 0.0, "max": 0.0},
+    "orion_out_a": {"avg": 0.00, "min": 0.00, "max": 0.00},
+    "orion_state": 0,
+    "orion_error": 0
+  },
+  "solar": {
+    "state": "online", "age_s": 2, "coverage_pct": 100,
+    "pv_v": {"avg": 38.1, "min": 36.2, "max": 39.8},
+    "pv_w": {"avg": 412, "min": 380, "max": 436},
+    "solar_a": {"avg": 31.10, "min": 28.70, "max": 32.90},
+    "solar_state": 2,
+    "solar_temp_c": 31
+  },
+  "plc": {"plc_v": {"avg": 12.99, "min": 12.85, "max": 13.07}, "enclosure_temp_c": 29.0},
+  "inputs": {"ac_on": true, "inverter_cmd": true},
+  "derived": {"load_a": {"avg": 70.00, "min": 42.10, "max": 115.30}},
+  "alarms": [],
+  "not_valid": {}
+}
 ```
 
-**E. Event, 39 bytes.** Battery low raised, warning, at 39.9% against a 40.0% threshold.
+**`status`, 1,400 bytes.** Same moment. One active alarm. Two values never received.
 
-```
-{0: 1, 1: 42, 2: 18212, 3: 1800033660, 4: 0, 5: 1092660, 20: 1, 21: 1, 22: 2, 23: 399, 24: 400}
-ab000101182a02194724031a6b4a557c0400051a0010ac341401150116021719018f1818190190
-```
-
-A mode change from shore to event is 31 bytes: `{..., 2: 18213, ..., 20: 3, 23: 3, 24: 1}`.
-
-**B. Backfill batch, 572 bytes.** Seven 80-byte slots.
-
-```
-{0: 1, 30: 80, 31: h'<560 bytes>'}
-```
-
-One slot (layout 1) for the record in example M, 80 bytes:
-
-```
-01002a00234700007c554a6b34ac10003c0003150ac8c8c80000000055555505d43246322633cef026df3cfb
-6903121d1400000000000000000000029c017c01b401260c3232581b72100a2d00001f9b
-```
-
-**C. Thresholds report, 153 bytes.** Answer to request 7001, applied, revision 3, summer reserve target 80.0%.
-
-```
-{0: 1, 1: 42, 3: 1800033660, 4: 0, 5: 1092660,
- 40: {1: [400, 450, 300], 2: [250, 300, 60], 3: [12000, 12800, 60], 4: [120, 180, 600],
-  5: [50, 70, 60], 6: [450, 420, 60], 7: [400, 370, 60], 8: [60, 60, 0], 9: [60, 60, 0],
-  10: [60, 60, 0], 15: [100, null, 0], 16: [14, null, 0], 17: [60, null, 0],
-  18: [100, 50, 300]},
- 41: 7001, 42: 0, 44: 3, 45: 800}
-```
-
-**N. Connection: birth 78 bytes, last will 9 bytes.**
-
-```
-{0: 1, 1: 42, 3: 1800033660, 4: 0, 5: 1092660, 50: 1, 51: "0.3.0", 52: 1, 53: 1,
- 54: 1511506898, 55: {1: [41865, 1043], 2: [41968, 66051], 3: [0, 0]}, 56: [1, 2], 57: 80}
-{0: 1, 1: 42, 50: 0}        a3000101182a183200
-```
-
-**Inbound: live-view request 19 bytes; thresholds 33 bytes.**
-
-```
-{0: 1, 3: 1800033660, 6: 7002, 7: 1800033720}
-a40001031a6b4a557c06191b5a071a6b4a55b8
-{0: 1, 3: 1800033660, 6: 7001, 7: 1800033960, 40: {1: [350, 400, 300]}}
-a50001031a6b4a557c06191b59071a6b4a56a81828a1018319015e19019019012c
+```json
+{
+  "v": 1, "boot": 42,
+  "time": "2027-01-15T17:21:00Z", "time_uncertain": false, "uptime_s": 1092660,
+  "reason": "interval", "mode": "event",
+  "shunt": {
+    "state": "online", "age_s": 0,
+    "battery_v": 13.020, "battery_a": -41.20, "battery_w": -536,
+    "soc_pct": 87.3, "consumed_ah": -63.5, "time_to_go_min": 1012,
+    "battery_temp_c": 18, "shunt_alarm_bits": 0, "since_full_charge_min": 4310,
+    "shunt_discharged_wh": 412360, "shunt_charged_wh": 436100
+  },
+  "orion": {
+    "state": "online", "age_s": 0,
+    "orion_in_v": 0.02, "orion_in_a": 0.0, "orion_in_w": 0,
+    "orion_out_v": 13.020, "orion_out_a": 0.00,
+    "orion_state": 0, "orion_off_bits": 1, "orion_error": 0, "orion_temp_c": null
+  },
+  "solar": {
+    "state": "online", "age_s": 2,
+    "pv_v": 38.1, "pv_a": 11.00, "pv_w": 412, "solar_a": 31.10,
+    "solar_state": 2, "solar_fault_bits": 0, "solar_temp_c": 31,
+    "solar_battery_temp_c": null, "solar_today_wh": 1460
+  },
+  "plc": {"plc_v": 12.99, "enclosure_temp_c": 29.0, "wifi_dbm": -67, "free_kb": 142},
+  "inputs": {"ac_on": true, "inverter_cmd": true},
+  "derived": {
+    "load_a": 72.30, "runtime_15_min": 1240, "runtime_60_min": 1410,
+    "time_to_full_min": -1, "ac_source": "inverter"
+  },
+  "totals": {"solar_wh": 1234567, "orion_wh": 2345678, "load_wh": 3456789, "reset_count": 1},
+  "alarms": [{"alarm": "battery_low", "level": "warning", "active_s": 5400}],
+  "not_valid": {
+    "orion_temp_c": {"state": "never"},
+    "solar_battery_temp_c": {"state": "never"}
+  },
+  "system": {
+    "firmware": "0.3.0", "reset_reason": "power_on", "counter_id": 1511506898,
+    "backfill_waiting": 0, "backfill_lost": 0, "live_s_left": 0
+  }
+}
 ```
 
-## 13. Simulator
+With an unsynchronized shunt, the same message has `"soc_pct": null`, `"consumed_ah": null`, `"time_to_go_min": null`, and three entries in `not_valid` such as `"soc_pct": {"state": "unavailable", "age_s": 0}`.
+
+**`live`, 338 bytes.**
+
+```json
+{
+  "v": 1, "boot": 42,
+  "time": "2027-01-15T17:21:00Z", "time_uncertain": false, "uptime_s": 1092660,
+  "mode": "event",
+  "battery_v": 13.020, "battery_a": -41.20, "soc_pct": 87.3, "battery_temp_c": 18,
+  "orion_in_v": 0.02, "orion_out_a": 0.00, "pv_w": 412, "solar_a": 31.10,
+  "ac_on": true, "inverter_cmd": true, "load_a": 72.30, "runtime_15_min": 1240,
+  "alarms": [], "not_valid": {}
+}
+```
+
+**`event`, 194 bytes.**
+
+```json
+{
+  "v": 1, "boot": 42, "seq": 18212,
+  "time": "2027-01-15T17:21:00Z", "time_uncertain": false, "uptime_s": 1092660,
+  "event": "alarm_raised", "alarm": "battery_low", "level": "warning",
+  "value": 39.9, "threshold": 40.0
+}
+```
+
+**`backfill/minute`, 787 bytes.** The `minute` example after a pass through the outage buffer: the same header, `mode`, `window_s`, `alarms`, and `not_valid`, and these groups.
+
+```json
+{
+  "shunt": {
+    "state": "online", "coverage_pct": 100,
+    "battery_v": {"avg": 13.012, "min": 12.870, "max": 13.094},
+    "battery_a": {"avg": -38.90, "min": -84.10, "max": -12.20},
+    "soc_pct": 87.3, "battery_temp_c": 18
+  },
+  "orion": {
+    "state": "online", "coverage_pct": 100,
+    "orion_in_v": {"avg": 0.02}, "orion_in_a": {"max": 0.0},
+    "orion_out_a": {"avg": 0.00, "min": 0.00, "max": 0.00}, "orion_state": 0
+  },
+  "solar": {
+    "state": "online", "coverage_pct": 100,
+    "pv_w": {"avg": 412, "min": 380, "max": 436}, "solar_a": {"avg": 31.10}, "solar_state": 2
+  },
+  "plc": {"plc_v": {"min": 12.85}, "enclosure_temp_c": 29},
+  "inputs": {"ac_on": true, "inverter_cmd": true},
+  "derived": {"load_a": {"avg": 70.00, "min": 42.10, "max": 115.30}}
+}
+```
+
+**`config`, 835 bytes.** Answer to request 7001.
+
+```json
+{
+  "v": 1, "boot": 42,
+  "time": "2027-01-15T17:21:00Z", "time_uncertain": false, "uptime_s": 1092660,
+  "revision": 3, "request": 7001, "result": "applied", "rejected": [],
+  "reserve_target_pct": 80.0,
+  "thresholds": {
+    "battery_low": {"raise": 40.0, "clear": 45.0, "delay_s": 300},
+    "battery_critical": {"raise": 25.0, "clear": 30.0, "delay_s": 60},
+    "low_voltage": {"raise": 12.000, "clear": 12.800, "delay_s": 60},
+    "runtime_short": {"raise": 120, "clear": 180, "delay_s": 600},
+    "battery_cold": {"raise": 5.0, "clear": 7.0, "delay_s": 60},
+    "battery_hot": {"raise": 45.0, "clear": 42.0, "delay_s": 60},
+    "enclosure_hot": {"raise": 40.0, "clear": 37.0, "delay_s": 60},
+    "shunt_lost": {"raise": 60, "clear": 60},
+    "orion_lost": {"raise": 60, "clear": 60},
+    "solar_lost": {"raise": 60, "clear": 60},
+    "no_solar": {"raise": 100},
+    "soc_not_synced": {"raise": 14},
+    "shore_lost": {"raise": 60},
+    "reserve_low": {"raise": 10.0, "clear": 5.0, "delay_s": 300}
+  }
+}
+```
+
+**`in/live`, 85 bytes, and `in/thresholds`, 156 bytes.**
+
+```json
+{"v": 1, "request": 7002, "time": "2027-01-15T17:21:00Z", "expires": "2027-01-15T17:22:00Z"}
+
+{
+  "v": 1, "request": 7001,
+  "time": "2027-01-15T17:21:00Z", "expires": "2027-01-15T17:26:00Z",
+  "thresholds": {"battery_low": {"raise": 35.0, "clear": 40.0, "delay_s": 300}}
+}
+```
+
+## 13. Simulator and build
 
 ### Design [P]
 
@@ -500,12 +556,12 @@ a50001031a6b4a557c06191b59071a6b4a56a81828a1018319015e19019019012c
 |---|---|---|
 | Plant | Bank of five packs (SOC, voltage from an SOC table and internal resistance, taper near full, cold-charge block), solar, Orion with a 32 A limit, 40 A supply, inverter, AC circuit, loads, temperatures | State each second |
 | Devices | What each reader would report each second: values at device resolution, state (never, valid, unavailable), frame timing, link loss | Sample set with state and age |
-| Twin | The firmware's reporting logic: snapshot, 1 s sampling, aggregates, derived values, device states, alarms, mode, energy totals that survive a restart, boot and sequence numbers, clock quality | Messages as named records |
-| Link | LTE up or down, publish schedule, 30 s live limit, outage ring of slots, overflow, backfill pacing, duplicate injection, inbound messages | (time, topic, payload, QoS, retained) |
-| Sinks | File (JSON lines with hex payloads), memory (tests), MQTT | |
+| Twin | The firmware's reporting logic: snapshot, 1 s sampling, aggregates, derived values, device states, alarms, mode, energy totals that survive a restart, boot and sequence numbers, clock | Messages as records |
+| Link | LTE up or down, publish schedule, 30 s live limit, outage buffer with the reduced field set, overflow, backfill pacing, duplicate injection, inbound messages | (time, topic, JSON, QoS, retained) |
+| Sinks | File (one JSON line per message), memory (tests), MQTT | |
 
-- **Repeatable:** one seeded generator, a virtual clock, and integer arithmetic only (mV, 10 mA, mA-seconds, 0.001 °C). No wall clock, no floating point, no library math functions. The same scenario and seed give the same bytes on any machine.
-- **Faster than real time:** the loop is not tied to the wall clock. `--speed max` runs as fast as the machine allows; `--speed N` paces at N times real time; `--speed 1 --start now` aligns with the wall clock for a live demonstration. Target: one simulated day in under 60 s [A].
+- **Repeatable:** one seeded generator, a virtual clock, and integer arithmetic only. No wall clock, no floating point, no library math functions. The same scenario and seed give the same bytes on any machine.
+- **Faster than real time:** `--speed max` runs as fast as the machine allows; `--speed N` paces at N times real time; `--speed 1 --start now` aligns with the wall clock for a live demonstration. Target: one simulated day in under 60 s [A].
 - **Two outputs:** messages for the cloud (M2), and the per-second device samples for the firmware logic (M3). M3 can replay the samples and compare its messages with the simulator's.
 - **Language:** Python 3.9+, standard library only. `paho-mqtt` is needed only for the MQTT sink and is imported only there.
 - **Accelerated runs and the cloud:** message times are simulated times. M2 tests should replay files or inject a clock, not depend on arrival time.
@@ -517,30 +573,26 @@ Plant parameters come from HARDWARE.md section 2: 500 Ah, 32 A shore charge, 600
 
 ```
 telemetry/
-  schema/registry.json     fields, units, ranges, enumerations, alarms, slot layouts
+  schema/registry.json     names, units, decimals, ranges, words, alarms, backfill set
   registry.py              load and check the registry
-  cbor.py                  CBOR subset: encode, decode
-  messages.py              message types: encode, decode, range check, topics
-  compact.py               slot layouts 1 and 2: pack, unpack, CRC, projection
-  gen_header.py            writes generated/telemetry_ids.h
-  generated/telemetry_ids.h
-  vectors/*.json           golden vectors: named record and hex
-  __main__.py              decode, sizes, doc
+  messages.py              build, parse, and range-check each message; topics
+  vectors/*.json           golden examples: record and exact message text
+  __main__.py              check, sizes, doc
 sim/
   fixedpoint.py, model.py  plant
   devices.py               device fronts and fault injection
   twin.py, alarms.py       firmware reporting logic
-  link.py                  link, outage ring, backfill, inbound
+  link.py                  link, outage buffer, backfill, inbound
   scenario.py, runner.py   scenario format, run loop
   sinks.py, mqtt_sink.py
-  scenarios/*.json         the eleven scenarios
+  scenarios/*.json         the scenarios
   __main__.py              list, run
 tests/
   test_telemetry_*.py, test_sim_*.py
 docs/TELEMETRY.md          reference, generated from the registry
 ```
 
-Commands: `python3 -m sim list`, `python3 -m sim run <scenario> [--seed N] [--speed max|N] [--start ISO|now] [--sink file:PATH|mqtt|stdout] [--emit messages|samples|both]`, `python3 -m telemetry decode <hex>`, `python3 -m telemetry sizes`.
+Commands: `python3 -m sim list`, `python3 -m sim run <scenario> [--seed N] [--speed max|N] [--start ISO|now] [--sink file:PATH|mqtt|stdout] [--emit messages|samples|both]`, `python3 -m telemetry check <kind> <file>`, `python3 -m telemetry sizes`.
 
 ### Scenarios
 
@@ -548,77 +600,72 @@ A scenario is a JSON timeline of actions: set mode, shore, supply switch, invert
 
 | Scenario | Length | Exercises | Main checks |
 |---|---|---|---|
-| `normal_day` | 24 h | 60 s records, solar curve, light inverter load | 1,440 `m`, 288 `s`, no alarms, sizes within budget |
-| `event_load` | 8 h | 400 to 900 W load with peaks | Alarm 1 raised once; `batt_i` minimum shows each peak; runtime alarm raises and clears |
-| `storage_topup` | 4 days | 300 s records; drift to 75%; scripted 32 A charge to 80% | `win` = 300; `s` at charge start and stop; totals never decrease |
-| `shore_loss` | 2 h | AC lost in storage, then in event mode | Alarm 17 after 60 s in storage; none in event mode; clear on return |
-| `lte_outage_backfill` | 6 h, 3 h down; 16-day variant | Buffering, reconnect order, pacing, duplicates, overflow | Old records only on `b`; no live `e` for the alarm that came and went; still-active alarm in the connect `s`; sequence complete; overflow event in the variant |
-| `restart` | 2 h | Watchdog restart mid-run | `boot` + 1, `seq` from 1, totals continue, boot event, no device-lost alarm |
-| `clock_not_set` | 2 h | Start with no clock and no link, then both | `tq` = 2 and `t` = 0 first; clock event; earlier records can be placed from `up` |
-| `lost_device` | 1 h | Orion silent for 10 min; SRNE not installed in a variant | Values go stale; alarm 9 at 60 s; `load_i` unavailable; clear after 60 s of data; no values or alarms for a device that is not installed |
-| `shunt_unsynced` | 6 h | SOC, CE, and TTG unavailable until a full charge | No SOC number in any message until synchronized; alarms 1, 2 never raised; alarm 3 still works |
-| `pack_offline` | 8 h | One pack disconnects under load | Larger voltage drop for the same current; shunt SOC stays optimistic. Data for designing alarm 11; no alarm asserted |
-| `cold_battery` | 24 h | Bank cools to -5 °C with shore present | Alarm 5 raise and clear; charge current zero below 0 °C and back above 5 °C |
+| `normal_day` | 24 h | 60 s records, solar curve, light inverter load | 1,440 `minute`, 288 interval `status`, no alarms, sizes within the limit |
+| `event_load` | 8 h | 400 to 900 W load with peaks | `battery_low` raised once; `battery_a` minimum shows each peak; `runtime_short` raises and clears |
+| `storage_topup` | 4 days | 300 s records; drift to 75%; scripted 32 A charge to 80% | `window_s` = 300; `status` at charge start and stop; totals never decrease |
+| `shore_loss` | 2 h | AC lost in storage, then in event mode | `shore_lost` after 60 s in storage; none in event mode; clear on return |
+| `lte_outage_backfill` | 6 h, 3 h down; 16-day variant | Buffering, reconnect order, pacing, duplicates, overflow | Old records only on `backfill/`; no live event for the alarm that came and went; still-active alarm in the connect `status`; sequence complete; `buffer_overflow` in the variant |
+| `restart` | 2 h | Watchdog restart mid-run | `boot` + 1, `seq` from 1, totals continue, `boot` event, no device-lost alarm |
+| `clock_not_set` | 2 h | Start with no clock and no link, then both | `time` null and `time_uncertain` true first; `clock_set` event; earlier records can be placed from `uptime_s` |
+| `lost_device` | 1 h | Orion silent for 10 min; SRNE not installed in a variant | Values go `stale`; `orion_lost` at 60 s; `load_a` null; clear after 60 s of data; nothing sent for a device that is not installed |
+| `shunt_unsynced` | 6 h | SOC, consumed Ah, and time-to-go unavailable until a full charge | `soc_pct` is `null` in every message until synchronized; SOC alarms never raised; `low_voltage` still works |
+| `pack_offline` | 8 h | One pack disconnects under load | Larger voltage drop for the same current; shunt SOC stays optimistic. Data for designing `pack_offline`; no alarm asserted |
+| `cold_battery` | 24 h | Bank cools to -5 °C with shore present | `battery_cold` raise and clear; charge current zero below 0 °C and back above 5 °C |
 
 `storage_topup` shows phase 3 behavior (finding C7). It is useful now for the cloud and for checking that the format fits phase 3.
 
-## 14. Build slices
+### Build slices
 
 Full definitions, interfaces, and acceptance commands are in [plans/telemetry-m1/PLAN.md](plans/telemetry-m1/PLAN.md). Tests run with `python3 -m unittest tests.<name>`.
 
 | ID | Slice | Wave | Acceptance test (`tests.`) | Passes when |
 |---|---|---|---|---|
-| S1 | Registry and checker | 1 | `test_telemetry_registry` | Numbers unique; every table in sections 6 to 9 present; slot layout fills exactly 80 bytes |
-| S2 | CBOR subset codec | 1 | `test_telemetry_cbor` | RFC 8949 Appendix A integer, string, array, and map vectors pass; floats and tags are refused |
-| S3 | Project commands and layout | 1 | None (docs) | CLAUDE.md test mapping covers `telemetry/` and `sim/` |
-| S4 | Message codec and golden vectors | 2 | `test_telemetry_messages` | The section 12 examples give the stated byte counts; unknown keys ignored; no value when state is not 1 |
-| S5 | Slot codec | 2 | `test_telemetry_compact` | Example slot matches byte for byte; no-data patterns; slot equals the projection of `m` |
-| S6 | Plant model | 2 | `test_sim_model` | Charge is conserved; SOC stays in range; same seed gives the same states |
+| S1 | Registry and checker | 1 | `test_telemetry_registry` | Names unique; every table in sections 6 to 8 present; defaults inside accepted ranges |
+| S2 | Project commands and layout | 1 | None (docs) | CLAUDE.md test mapping covers `telemetry/` and `sim/` |
+| S3 | Plant model | 1 | `test_sim_model` | Charge is conserved; SOC stays in range; same seed gives the same states |
+| S4 | Message builder and golden examples | 2 | `test_telemetry_messages` | The section 12 examples give the stated text and byte counts; unknown names ignored; a value that is not valid is `null` |
+| S5 | Device fronts | 2 | `test_sim_devices` | States and ages follow the library's rules; faults inject and clear |
+| S6 | Alarm engine | 2 | `test_sim_alarms` | Each alarm raises and clears at the table's levels and delays; a value that is not valid freezes it |
 | S7 | Telemetry tools and reference doc | 3 | `test_telemetry_cli` | `sizes` prints section 11; `docs/TELEMETRY.md` matches the registry |
-| S8 | Generated C header | 3 | `test_telemetry_gen_header` | Header matches the registry; rebuilding changes nothing |
-| S9 | Device fronts | 3 | `test_sim_devices` | States and ages follow the library's rules; faults inject and clear |
-| S10 | Twin: sampling, aggregates, totals, clock | 4 | `test_sim_twin` | Avg, min, max, and coverage correct on a known input; totals survive a restart |
-| S11 | Alarm engine | 4 | `test_sim_alarms` | Each alarm raises and clears at the table's levels and delays; invalid input freezes it |
-| S12 | Link, outage ring, backfill | 4 | `test_sim_link` | Reconnect order; batches of 7 at most; overflow drops the oldest; duplicates share (`boot`, `seq`) |
-| S13 | Scenario runner and file sink | 5 | `test_sim_runner` | Two runs with one seed give identical files; a day runs in under 60 s |
-| S14 | MQTT sink | 5 | `test_sim_mqtt_sink` | Topics, QoS, retained flag, and last will correct against a fake client; no credentials in the repository |
-| S15 | Scenarios: day, event, storage, shore | 6 | `test_sim_scn_power` | Checks in section 13 |
-| S16 | Scenarios: outage, restart, clock | 6 | `test_sim_scn_link` | Checks in section 13 |
-| S17 | Scenarios: lost device, unsynced, pack, cold | 6 | `test_sim_scn_fault` | Checks in section 13 |
+| S8 | Twin: sampling, aggregates, totals, clock | 3 | `test_sim_twin` | Avg, min, max, and coverage correct on a known input; totals survive a restart |
+| S9 | Link, outage buffer, backfill | 3 | `test_sim_link` | Reconnect order; reduced field set; overflow drops the oldest; duplicates share (`boot`, `seq`) |
+| S10 | Scenario runner and file sink | 4 | `test_sim_runner` | Two runs with one seed give identical files; a day runs in under 60 s |
+| S11 | MQTT sink | 4 | `test_sim_mqtt_sink` | Topics, QoS, and retained flag correct against a fake client; no credentials in the repository |
+| S12 | Scenarios: day, event, storage, shore | 5 | `test_sim_scn_power` | Checks in the scenario table |
+| S13 | Scenarios: outage, restart, clock | 5 | `test_sim_scn_link` | Checks in the scenario table |
+| S14 | Scenarios: lost device, unsynced, pack, cold | 5 | `test_sim_scn_fault` | Checks in the scenario table |
 
-Not in M1: firmware code, the cloud service, the broker, VE.Direct byte-stream output for bench use, and any change to the VE.Direct library.
+Not in M1: firmware code, the binary outage record (M4), the cloud service, the broker, VE.Direct byte-stream output for bench use, and any change to the VE.Direct library.
 
-## 15. Decisions needed from the owner
+## 14. Decisions needed from the owner
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | Encoding | CBOR with integer keys for live messages; fixed binary slot for the buffer and backfill |
-| D2 | Outage slot size | 80 bytes. 64 is possible only as the reduced set in section 9 |
-| D3 | Backfill content | Send buffered slots unchanged in batches of 7. Least firmware code and data |
+| D1 | Encoding | Readable JSON, as requested 2026-12-25. Confirm once the data plan limit is known; about 65 MB per month [A] |
+| D2 | Outage record size in flash (M4) | 80 bytes. 64 is possible only as the reduced set in section 9 |
+| D3 | Backfill format | The firmware converts each buffered record to JSON and sends one per message on `backfill/` topics |
 | D4 | Record length in storage (C4) | One 300 s record |
-| D5 | Status interval | Every 5 min and on every change. Every 60 s would add about 12 MB per month |
+| D5 | Status interval | Every 5 min and on every change. Every 60 s would add about 55 MB per month |
 | D6 | Mode in phase 2 (C2, C3) | Set at the StamPLC only. No "Normal" mode and no inbound mode message |
-| D7 | Events in the outage buffer (C6) | Yes, in the same ring |
-| D8 | Fourth value state "stale", and three-level time quality with uptime in every message | Yes to both |
+| D7 | Events in the outage buffer (C6) | Yes |
+| D8 | `stale` as a state besides `never` and `unavailable`; `uptime_s` in every message | Yes to both |
 | D9 | Live samples at QoS 0 | Yes. A late live sample has no value, and unsent ones must not queue |
-| D10 | Retained status, birth message, and last will | Yes. Offline alarms still come from the cloud's silence timer |
-| D11 | Counter ID for a restarted boot counter | Yes. Without it, records after a flash erase are dropped as duplicates |
-| D12 | Simulator and codec dependencies | Python standard library only; own CBOR subset; `paho-mqtt` only for the MQTT sink |
-| D13 | Generated C header in M1 (S8) | Yes, constants only. Otherwise defer to M3 |
-| D14 | Alarm delays, clear levels, and accepted ranges in section 8 (C8); CLAUDE.md test mapping change (S3) | Accept as starting values; approve the mapping |
+| D10 | `counter_id` for a restarted boot counter | Yes. Without it, records after a flash erase are dropped as duplicates |
+| D11 | Simulator dependencies | Python standard library only; `paho-mqtt` only for the MQTT sink |
+| D12 | Alarm delays, clear levels, and accepted ranges in section 8 (C8); CLAUDE.md test mapping change (S2); MONITORING section 5 update (C11) | Accept as starting values; approve both edits |
 
 No slice requests a Fable review.
 
-## 16. Assumptions
+## 15. Assumptions
 
 | # | Assumption |
 |---|---|
-| A1 | The cloud service will be written in Python. The registry and golden vectors do not depend on this |
-| A2 | Bank current stays within +/-327 A, the range of the slot's 16-bit field. The live message has no such limit |
-| A3 | Application slots of 3 MB each, leaving about 1.9 MB for data |
+| A1 | The cloud service will be written in Python. The registry and golden examples do not depend on this |
+| A2 | Bank current stays within +/-327 A, the range of the outage record's 16-bit field. Live messages have no such limit |
+| A3 | Application slots of 3 MB each, leaving about 1.9 MB for data [V in M3] |
 | A4 | Protocol overhead of about 200 bytes per QoS 1 publish |
 | A5 | SRNE units and registers follow the Modbus document in SOURCES.md, which is not confirmed for the installed model |
 | A6 | The Orion XS keeps sending Text frames from the battery side when it has no input [V] |
 | A7 | VE.Direct fast values go unavailable as a group, not one at a time, so one coverage figure per device is enough |
 | A8 | The MQTT client drops unsent messages after a set time, so the 30 s live limit can be enforced [V] |
-| A9 | Reset reasons use the ESP-IDF codes [V] |
+| A9 | The data plan allows at least 100 MB per month. Not known; survey item 9 |
