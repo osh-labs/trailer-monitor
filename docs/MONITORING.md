@@ -154,7 +154,7 @@ The StamPLC evaluates alarms, so the display and buzzer work without internet. E
 | No solar | Under 100 Wh by local sunset | Next day | Information |
 | SOC not synchronized | 14 days since full charge | Full charge | Information |
 | Shore lost | AC circuit off, inverter not commanded, 1 min | AC returns | Warning |
-| Trailer offline (**cloud**) | No message for 15 min; longer in storage mode | Any message | Warning |
+| Trailer offline (**cloud**) | No message for 15 min; 20 min in storage mode | Any message | Warning |
 
 "Shore lost" also occurs when shore is unplugged on purpose. It should require shore mode or local acknowledgement. The 12.0 V level matches the undervoltage warning in the Renogy Core Mini manual. Confirm all limits for the installed model [V].
 
@@ -232,9 +232,9 @@ The heater adds to the 40 A supply's estimated 5.5 A or more. Check the total ag
 
 ### Sequence [P]
 
-1. Charging is wanted: SOC is below the storage target, or a user requests a charge.
+1. Charging is wanted: the storage rules in section 12 call for it, or a user requests a charge.
 2. Shore is present and the inverter is off.
-3. If any known pack temperature is below 5 degrees C, hold the 40 A supply off and heat to 8 degrees C.
+3. If any known pack temperature is below 5 degrees C, and charging can no longer wait, hold the 40 A supply off and heat to 8 degrees C.
 4. Start charging. Reheat as needed to stay above 5 degrees C.
 5. When charging ends, turn off both. Do not keep the bank warm between charges.
 
@@ -258,7 +258,50 @@ Some Renogy packs heat themselves when charge current is available. Identify the
 
 This is a control function and belongs in phase 4. The temperature sensor belongs in phase 2.
 
-## 12. Firmware structure
+### Alternative considered: 12 V heater, also used to discharge the bank
+
+Not adopted. The bank does not need discharging, because it is held ready for emergency use (section 12). A battery-fed heater would also warm the packs during discharge, and a stuck relay could drain the bank.
+
+## 12. Storage: ready reserve
+
+Normal storage condition (decided): shore connected, solar disconnected, bank near 70% SOC, available as emergency backup power. Storage mode is therefore a standby mode, not a shutdown mode.
+
+### Holding the reserve [P]
+
+| Item | Value |
+|---|---|
+| Target band | Start charging at 65%, stop at 75% |
+| Cold weather | If a pack is below 5 degrees C, wait for warmer conditions until SOC falls to 60%; then heat and charge |
+| Expected cycle | One 10% top-up about every 3 to 5 days, about 1.6 h at 32 A [A: 5 to 10 W modem load] |
+| Full charge | Every 60 days, to synchronize the shunt SOC and balance cells |
+| Controller failure | Charger stays permitted; the bank charges fully rather than running down |
+
+Renogy recommends 30 to 50% for stored, disconnected packs. Holding 70% accepts some extra aging in exchange for backup capacity. Avoiding constant 100% still helps.
+
+### Top up before an expected outage
+
+A "charge to 100%" request, local or remote, prepares the bank for a storm. It is a charger-on command, so it is allowed remotely. From 70% it takes about 5 to 6 h, plus any warming time. It returns to the normal band after 7 days unless renewed [P]. The bank then drifts down slowly under the modem load.
+
+An automatic top-up based on weather alerts is possible later. It is not in the first release.
+
+| Starting SOC | Energy to the 10% emergency floor | Runtime at 100 W average AC load |
+|---|---|---|
+| 70% | about 3.8 kWh | about 28 h |
+| 100% | about 5.8 kWh | about 42 h |
+
+Estimates use 88% inverter efficiency, 12 W inverter idle draw, and a 10 W modem [A].
+
+### Alerts while in storage [P]
+
+- Shore lost for 1 min: warning by push. This may be the event the reserve exists for.
+- SOC below 60%: warning, because the reserve is not being maintained. This is in addition to the 40% and 25% alarms.
+- Charging requested but no charge current after warming: warning.
+- Trailer offline: 20 min, based on 5 min reporting.
+- SOC not synchronized: 75 days, instead of 14.
+
+Starting the inverter in an outage still requires a person at the trailer, the shore cord unplugged, and the local arm button. Reaching the charge band after shore returns is automatic once the inverter is off.
+
+## 13. Firmware structure
 
 | Part | Responsibility |
 |---|---|
@@ -271,11 +314,11 @@ This is a control function and belongs in phase 4. The temperature sensor belong
 
 Network work runs separately from device reading. A watchdog restarts a stalled controller, and the reset reason is reported.
 
-## 13. Build order
+## 14. Build order
 
 | Step | Content | Depends on |
 |---|---|---|
-| M1 | Telemetry schema and simulated trailer data | Decisions in section 14 |
+| M1 | Telemetry schema and simulated trailer data | Decisions in section 15 |
 | M2 | Cloud: broker, storage, dashboard, offline alert, using simulated data | M1 |
 | M3 | Firmware: snapshot, calculations, alarms, screen, with simulated devices | M1 |
 | M4 | Firmware network link and outage buffer | M2, M3 |
@@ -285,7 +328,7 @@ Network work runs separately from device reading. A watchdog restarts a stalled 
 
 M1 to M4 need no Victron hardware or trailer access.
 
-## 14. Decisions
+## 15. Decisions
 
 Decided 2026-12-25: Cloudflare authentication for the dashboard; push and text alerts; read-only local status page in the first release.
 
@@ -297,9 +340,9 @@ Open:
 2. Add the temperature sensor to the SmartShunt order? Recommended; required for the heater.
 3. Text provider, and who completes the sender registration.
 
-Also decided: the battery heater is 120 VAC, shore power only, for charging in cold storage.
+Also decided: the battery heater is 120 VAC, shore power only, for charging in cold storage. Normal storage is on shore power with solar disconnected, near 70% SOC, as an emergency reserve.
 
-## 15. Sources
+## 16. Sources
 
 Retrieved 2026-12-25, in addition to the sources in VISION.md.
 

@@ -225,7 +225,7 @@ Modes affect only the supply, inverter, Orion, reporting, and alerts. The user s
 
 | Mode | 40 A supply | Inverter | Behavior |
 |---|---|---|---|
-| Storage | By SOC rule | Off | Low reporting rate; hold bank at a partial SOC target |
+| Storage (ready reserve) | By SOC rule, holding about 70% | Off; on after local arm in an outage | Shore connected, solar disconnected; low reporting rate; bank ready as emergency power |
 | Shore | On | Off | Charge; outlets on shore |
 | Event | Off | On after local arm | Runtime display, tighter alerts, usage summary |
 | Vehicle charge | Off | On after local arm | Orion from vehicle, reduced current if needed |
