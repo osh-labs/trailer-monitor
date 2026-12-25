@@ -3,6 +3,8 @@
 Status: draft for review. Planning only; no design is frozen and no code exists.
 Date: 2026-12-25
 
+See also: [MONITORING.md](MONITORING.md), the phase 2 design.
+
 Items marked [A] are assumptions. Items marked [V] need verification on the actual hardware or in the vendor manual.
 
 ## 1. Bottom line
@@ -270,12 +272,13 @@ Source reviewed: `osh-labs/VE.Direct_mppt_arduino`, v0.1.0. The framing and HEX 
 | Gap | Consequence |
 |---|---|
 | No SOC, consumed Ah, time-to-go, alarm, or aux fields | The main SmartShunt values are discarded |
-| Each valid frame replaces the full data record | Victron monitors are understood to split data over alternating blocks [V]; each block would erase the other's values |
-| Startup probe expects a Text frame | Orion XS Text output is unconfirmed; it may need HEX polling |
+| Each valid frame replaces the full data record | Victron sends multiple blocks with different fields; each block erases the other's values |
+| `---` (value unavailable) is read as 0 | An unsynchronized shunt would show 0% SOC and could cause a false shutdown |
+| Orion XS Text fields are ignored | The Orion does send Text data, but its DC input, power, mode, and off-reason values are discarded |
 | `setChargeCurrentLimit()` writes the stored setting | Not suitable for dynamic control; use the temporary register |
 | HEX calls block for up to 500 ms, then retry | Needs a separate task so control logic is not delayed |
 
-Recommendation: extend the library in its own repository with SmartShunt and Orion XS device profiles, then pin a tagged release here.
+These gaps apply to v0.1.0. An extension for the SmartShunt and Orion XS is in progress in the library repository. Pin a tagged release here when it is ready.
 
 ### 7.4 Firmware principles
 
@@ -283,7 +286,7 @@ Recommendation: extend the library in its own repository with SmartShunt and Ori
 - Local control loop independent of WiFi, cloud, and display
 - Stale data is an explicit state, never treated as a valid old reading
 - Watchdog, minimum relay on/off times, and safe startup state
-- Store-and-forward telemetry on microSD during outages
+- Store-and-forward telemetry during outages; see MONITORING.md for the proposed storage
 - Signed over-the-air update with rollback; no update while the inverter is active
 
 ## 8. Cloud
