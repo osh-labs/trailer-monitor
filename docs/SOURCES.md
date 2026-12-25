@@ -29,6 +29,20 @@ Retrieved 2026-12-25.
 - [Pushover receipts](https://pushover.net/api/receipts): repeat and acknowledgement
 - [Twilio toll-free registration change](https://www.twilio.com/en-us/changelog/business-registration-numbers-required-for-toll-free-messaging-p): sender registration requirement
 
+## Blues Notecard and Notehub
+
+Read for the compatibility check in TELEMETRY_PLAN.md, section 16. No Notecard is planned.
+
+- [Low bandwidth design](https://dev.blues.io/notecard/notecard-walkthrough/low-bandwidth-design/): Note templates, field types, dropped empty values, 8 KB guidance
+- [Note requests](https://dev.blues.io/api-reference/notecard-api/note-requests/latest/): `note.add` arguments, Notefile types
+- [Essential requests](https://dev.blues.io/notecard/notecard-walkthrough/essential-requests/): 100 unsynced Notes without a template, 25 Notefiles
+- [Hub requests](https://dev.blues.io/api-reference/notecard-api/hub-requests/latest/): sync modes
+- [Inbound requests and shared data](https://dev.blues.io/notecard/notecard-walkthrough/inbound-requests-and-shared-data/): inbound Notefiles and delivery delay
+- [Time and location requests](https://dev.blues.io/notecard/notecard-walkthrough/time-and-location-requests/): time comes from Notehub after a sync
+- [Event API](https://dev.blues.io/api-reference/notehub-api/event-api/): event field names
+- [Routing to MQTT](https://dev.blues.io/guides-and-tutorials/routing-data-to-cloud/mqtt/): route settings, QoS, Notefile filter
+- [Blues pricing](https://blues.com/pricing/) and [2025 pricing update](https://blues.com/blog/pricing-updates-2025/): charge per event, included cellular data
+
 ## Project library
 
 - [VE.Direct library](https://github.com/osh-labs/VE.Direct_mppt_arduino): v0.1.0 source review; SmartShunt and Orion XS extension in progress

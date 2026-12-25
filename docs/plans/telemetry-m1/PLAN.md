@@ -1,6 +1,6 @@
 # PLAN: telemetry format and trailer simulator (M1)
 
-Status: draft, revision 2 (plain JSON). Not approved. Do not dispatch any slice until the owner has answered decisions D1 to D12 in the design.
+Status: draft, revision 3 (plain JSON, ready for a Blues Notecard). Not approved. Do not dispatch any slice until the owner has answered decisions D2 to D13 in the design. D1 (JSON) is decided.
 
 - Design: [docs/TELEMETRY_PLAN.md](../../TELEMETRY_PLAN.md), called DESIGN below. Section numbers refer to it.
 - Integration branch: `claude/beautiful-clarke-owyzve`. Base: `main`.
@@ -18,7 +18,7 @@ Status: draft, revision 2 (plain JSON). Not approved. Do not dispatch any slice 
 
 ## Record form (used by S4 to S14)
 
-A record is a Python `dict` with the same names and nesting as the JSON message in DESIGN section 12. Numbers are integers scaled by the field's decimal count in the registry: `battery_v` 13.012 is `13012`; `soc_pct` 87.3 is `873`. A value that is not valid is `None`, with an entry in `not_valid`. Times are integer UTC seconds, or `None`. Only `telemetry.messages` converts between records and JSON text.
+A record is a Python `dict` with the same names and nesting as the JSON message in DESIGN section 12, including `message`. It holds no lists (DESIGN section 4, rule 8). Numbers are integers scaled by the field's decimal count in the registry: `battery_v` 13.012 is `13012`; `soc_pct` 87.3 is `873`. A value that is not valid is `None`, with an entry in `not_valid`. Times are integer UTC seconds, or `None`. Only `telemetry.messages` converts between records and JSON text.
 
 ## Waves
 
@@ -35,7 +35,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Goal: Put every name, unit, decimal count, range, word, alarm, and the backfill field set from DESIGN sections 6 to 8 into one JSON file, with a loader that checks it.
 - Files: `telemetry/__init__.py` (empty), `telemetry/schema/registry.json`, `telemetry/registry.py`, `tests/test_telemetry_registry.py`
 - Interfaces (exposes):
-  - `registry.load(path=None) -> Registry`. Attributes: `version` (1), `fields` (name to `Field(name, group, unit, decimals, lo, hi, minute, live, backfill)`; `minute` is `"amm"`, `"last"`, or `None`; `backfill` is a tuple from `"avg"`, `"min"`, `"max"`, `"last"`, or empty), `groups`, `modes`, `levels`, `states`, `device_states`, `reasons`, `results`, `events` (event name to its extra names), `alarms` (name to `Alarm(name, source, level, raise_, clear, delay_s, lo, hi, settable, modes)`), `topics` (kind to topic suffix, QoS, retained), `stale_s` (group to seconds).
+  - `registry.load(path=None) -> Registry`. Attributes: `version` (1), `fields` (name to `Field(name, group, unit, decimals, lo, hi, minute, live, backfill)`; `minute` is `"amm"`, `"last"`, or `None`; `backfill` is a tuple from `"avg"`, `"min"`, `"max"`, `"last"`, or empty), `groups`, `modes`, `levels`, `states`, `device_states`, `reasons`, `results`, `events` (event name to its extra names), `alarms` (name to `Alarm(name, source, level, raise_, clear, delay_s, lo, hi, settable, modes)`), `topics` (message name to topic suffix, QoS, retained, and Notefile name), `reserved_names` (the Notehub event field names in DESIGN section 16 and the Blues Event API list), `stale_s` (group to seconds).
   - `registry.check(reg) -> list[str]`: empty when valid.
 - Depends on: none
 - Wave: 1
@@ -46,7 +46,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Acceptance:
   - `python3 -m unittest tests.test_telemetry_registry` -> OK
   - `python3 -c "from telemetry import registry as r; g=r.load(); print(r.check(g), len(g.fields), len(g.alarms))"` -> `[] 43 19`
-  - Tests prove: no name is used twice; every name ends in a unit suffix listed in DESIGN section 4 or is a state, code, or bit field; every alarm default lies inside its accepted range; every alarm source is a field; every backfill field is also a minute field; no field named for the SRNE's SOC exists.
+  - Tests prove: no name is used twice; every name ends in a unit suffix listed in DESIGN section 4 or is a state, code, or bit field; every alarm default lies inside its accepted range; every alarm source is a field; every backfill field is also a minute field; no field named for the SRNE's SOC exists; no top-level message name, group name, or event name is in `reserved_names`; every Notefile name is the message name plus `.qo` or `.qi`, and there are at most 25.
 - Out of scope: message building, any file outside the list.
 
 ## S2. Project commands and layout
@@ -96,7 +96,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Files: `telemetry/messages.py`, `telemetry/vectors/*.json` (one per example in section 12), `tests/test_telemetry_messages.py`
 - Interfaces:
   - Consumes: `registry.load()`.
-  - Exposes: `KINDS = ("minute","status","live","event","config","backfill_minute","backfill_event","in_live","in_thresholds")`; `build(kind, record: dict) -> str` (JSON text, no whitespace, names in the order of DESIGN section 12, fixed decimals written from integers); `parse(kind, text: str) -> dict` (record form; unknown names collected under `"_unknown"`, never an error); `check(kind, record) -> list[str]`; `topic(label, kind) -> str`; `reduce(record) -> dict` (a `minute` record cut to the backfill field set, with `battery_temp_c` and `enclosure_temp_c` rounded to whole degrees and `battery_a` values limited to +/-32767); `LIMIT = 2048`.
+  - Exposes: `KINDS = ("minute","status","live","event","config","backfill_minute","backfill_event","in_live","in_thresholds")`, each also the value of `message`; `build(kind, record: dict) -> str` (JSON text, no whitespace, names in the order of DESIGN section 12, fixed decimals written from integers); `parse(kind, text: str) -> dict` (record form; unknown names collected under `"_unknown"`, never an error); `check(kind, record) -> list[str]`; `topic(label, kind) -> str`; `reduce(record) -> dict` (a `minute` record cut to the backfill field set, with `battery_temp_c` and `enclosure_temp_c` rounded to whole degrees and `battery_a` values limited to +/-32767); `LIMIT = 2048`.
   - `build` raises `ValueError` if a value is `None` without a `not_valid` entry, or has a `not_valid` entry of state `never` and is not `None`.
   - Golden file: `{"kind": ..., "record": {...}, "text": "..."}`.
 - Depends on: S1
@@ -107,7 +107,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: `tests/test_telemetry_messages.py`
 - Acceptance:
   - `python3 -m unittest tests.test_telemetry_messages` -> OK
-  - Tests prove: each golden record builds to its `text` and parses back to its `record`; text lengths are 985 (`minute`), 1400 (`status`), 338 (`live`), 194 (`event`), 835 (`config`), 787 (`backfill_minute`), 85 (`in_live`), 156 (`in_thresholds`); every text is valid for `json.loads`; a message with an added unknown name parses to the same known content; an unavailable `soc_pct` builds as `null` and never as `0`; `13012` with 3 decimals builds as `13.012` and `-5` with 2 decimals as `-0.05`; `check` rejects each field one step outside its range; no golden text exceeds `LIMIT`.
+  - Tests prove: each golden record builds to its `text` and parses back to its `record`; text lengths are 1004 (`minute`), 1411 (`status`), 355 (`live`), 217 (`event`), 854 (`config`), 815 (`backfill_minute`), 105 (`in_live`), 182 (`in_thresholds`); every text is valid for `json.loads`; a message with an added unknown name parses to the same known content; an unavailable `soc_pct` builds as `null` and never as `0`; a valid 0 and a `false` are written, not omitted; no built text contains `[`; `build` refuses a record whose `message` is not its kind; `parse` returns `None`, not 0, for a missing value; `13012` with 3 decimals builds as `13.012` and `-5` with 2 decimals as `-0.05`; `check` rejects each field one step outside its range; no golden text exceeds `LIMIT`.
 - Out of scope: MQTT, the binary outage record (firmware, M4).
 
 ## S5. Device fronts
@@ -135,7 +135,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Files: `sim/alarms.py`, `tests/test_sim_alarms.py`
 - Interfaces:
   - Consumes: `registry.load()`; a snapshot: field name to scaled integer or `None`, as in the `status` record flattened across groups.
-  - Exposes: `alarms.Engine(reg, thresholds=None, reserve_target=800)`; `engine.update(now_s, snapshot, mode, device_states) -> list[dict]`, each an `event` record body (`event`, `alarm`, `level`, `value`, and `threshold` or `active_s`); `engine.active() -> dict[str, (level, since_s)]`; `engine.thresholds() -> dict`; `engine.apply(request: dict) -> (result, rejected)` using the result words in DESIGN section 7, applied whole or not at all.
+  - Exposes: `alarms.Engine(reg, thresholds=None, reserve_target=800)`; `engine.update(now_s, snapshot, mode, device_states) -> list[dict]`, each an `event` record body (`event_name`, `alarm`, `level`, `value`, and `threshold` or `active_s`); `engine.active() -> dict[str, (level, since_s)]`; `engine.thresholds() -> dict`; `engine.apply(request: dict) -> (result, rejected)` using the result words in DESIGN section 7, applied whole or not at all.
   - Rules: an alarm whose source is `None` keeps its state; `runtime_short` only in event mode; `shore_lost` only in shore and storage modes; `no_solar` not in storage; `soc_not_synced` uses 75 days in storage; `reserve_low` only in storage; `pack_offline` and `not_charging` are never raised.
 - Depends on: S1
 - Wave: 2
@@ -204,7 +204,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: `tests/test_sim_link.py`
 - Acceptance:
   - `python3 -m unittest tests.test_sim_link` -> OK
-  - Tests prove: no frame is produced while down; the first frames after a reconnect are `status` then `config`; every record offered while down comes back exactly once on a `backfill/` topic, oldest first, and none on `minute` or `event`; a backfilled minute record holds only the backfill field set; with a buffer of 10 and 15 records, the oldest 5 are lost and the `buffer_overflow` event reports 5; injected duplicates have equal text; an inbound message on an unknown topic returns `None`.
+  - Tests prove: no frame is produced while down; the first frames after a reconnect are `status` then `config`; every record offered while down comes back exactly once on a backfill topic, oldest first, and none on `minute` or `event`; a backfilled minute record holds only the backfill field set; with a buffer of 10 and 15 records, the oldest 5 are lost and the `buffer_overflow` event reports 5; injected duplicates have equal text; an inbound message on an unknown topic returns `None`.
 - Out of scope: real MQTT (S11), TLS, cloud-side duplicate removal, binary packing.
 
 ## S10. Scenario runner and file sink
@@ -277,7 +277,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: none
 - Acceptance:
   - `python3 -m unittest tests.test_sim_scn_link` -> OK
-  - Tests prove: in `lte_outage_backfill`, records created while down appear only on `backfill/` topics; the alarm that raised and cleared during the outage has no live `event`; the alarm still active at reconnect is in the first `status`; after the run the set of (`boot`, `seq`) has no gap; two injected duplicates are present and identical. In `lte_outage_long` (16 days, not in storage mode), a `buffer_overflow` event is sent and the oldest records are the missing ones. In `restart`, `boot` rises by 1, `seq` restarts at 1, a `boot` event is sent, totals do not decrease, and no device-lost alarm is raised. In `clock_not_set`, the first records have `time` null and `time_uncertain` true, a `clock_set` event follows the sync, and the time computed from `uptime_s` for the early records is within 1 s of the simulated time.
+  - Tests prove: in `lte_outage_backfill`, records created while down appear only on the backfill topics; the alarm that raised and cleared during the outage has no live `event`; the alarm still active at reconnect is in the first `status`; after the run the set of (`boot`, `seq`) has no gap; two injected duplicates are present and identical. In `lte_outage_long` (16 days, not in storage mode), a `buffer_overflow` event is sent and the oldest records are the missing ones. In `restart`, `boot` rises by 1, `seq` restarts at 1, a `boot` event is sent, totals do not decrease, and no device-lost alarm is raised. In `clock_not_set`, the first records have `time` null and `time_uncertain` true, a `clock_set` event follows the sync, and the time computed from `uptime_s` for the early records is within 1 s of the simulated time.
 - Out of scope: changes to `sim/*.py`.
 
 ## S14. Scenarios: lost device, unsynchronized shunt, pack offline, cold battery
@@ -310,4 +310,5 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 | CLAUDE.md | S2 | Only "Project commands" changed |
 | Public repository | All | `python3 scripts/secret_guard.py all` exits 0; no real hostname, label, or location in scenarios, golden files, or examples |
 | Size limit | S4, S9, S12 to S14 | Largest message over all scenarios is at most 2,048 bytes |
+| Notecard rules | S1, S4, S8, S9 | Over the `smoke` run: every message has `message` equal to its topic's message name, no message contains an array, and no top-level name is in `reserved_names` |
 | Final | All | `FULL_SUITE_OK=1 python3 -m unittest discover tests 2>&1 \| tail -n 40` once; one re-run after fixes at most |

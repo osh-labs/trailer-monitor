@@ -7,7 +7,7 @@ Current wave: 0 of 5   Max parallel: 3
 
 ## Next step
 
-Wait for the owner to answer decisions D1 to D12 in docs/TELEMETRY_PLAN.md, section 14. Do not dispatch until then.
+Wait for the owner to answer decisions D2 to D13 in docs/TELEMETRY_PLAN.md, section 14. Do not dispatch until then.
 
 ## Slices
 
@@ -41,7 +41,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 ## Blocked
 
-- All slices: owner approval of the plan and decisions D1 to D12; needs the owner
+- All slices: owner approval of the plan and decisions D2 to D13; needs the owner
 
 ## Flaky
 
@@ -51,3 +51,5 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 - 2026-12-25 Plan drafted; decisions open (planner)
 - 2026-12-25 Revision 2: readable JSON instead of a binary encoding, at the owner's request; D1 to D12 open (planner)
+- 2026-12-25 D1 decided: readable JSON; data use is not a concern, the plan is multi-GB (owner)
+- 2026-12-25 Revision 3: format rules 7 to 10 added so messages can pass through a Blues Notecard later; D13 added (planner)
