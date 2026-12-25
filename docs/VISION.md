@@ -7,12 +7,20 @@ Items marked [A] are assumptions. Items marked [V] need verification on the actu
 
 ## 1. Bottom line
 
-The concept is feasible with the proposed hardware, subject to four conditions:
+This project adds remote monitoring and limited control to the existing trailer power system. It does not redesign that system. The concept is feasible with the proposed hardware, subject to four conditions:
 
 1. The DC-DC charger must be an **Orion XS 12/12-50A**. It has VE.Direct. The Orion-Tr Smart Isolated has no VE.Direct port (stated in its manual), and the non-isolated version needs the same check before purchase [V].
-2. StamPLC relays act as pilot devices only. They are rated 5 A, which is below the estimated current of the shore charger supply and far below inverter current.
-3. The shore/inverter interlock is hardwired. Firmware requests a state; it is not what prevents an unsafe one.
-4. The shore supply and a vehicle must never be connected to the Orion input at the same time. Otherwise the supply can feed the vehicle's battery directly, or the reverse.
+2. StamPLC relays act as pilot devices only. They are rated 5 A, which is below the estimated current of the 40 A supply and far below inverter current.
+3. The charger/inverter interlock is built into the relay wiring, not only into firmware.
+4. Loss of the controller must leave the trailer operable by the current manual procedure.
+
+### Fixed constraints (decided by Chris, 2026-12-25)
+
+- Shore/inverter transfer stays manual, as it is today.
+- All outlets must work from either shore or inverter power.
+- The 40 A supply is hardwired and shares the Orion input with the Anderson inlet.
+- The Orion is the only 12 V charger apart from solar. No separate AC battery charger.
+- The existing wiring has known limitations. They are accepted, managed by trained users and administrative controls, and outside this project's scope.
 
 ## 2. Purpose
 
@@ -29,7 +37,8 @@ The system should answer, from anywhere: How much energy is left? How long will 
 ### Goals
 
 - Local and remote visibility of battery, solar, DC-DC charger, and AC state
-- Automated replacement for the current manual shore/inverter process
+- Limited control: enable or disable shore charging and the inverter, interlocked
+- Advisories that support the manual transfer procedure
 - Alerts before a problem ends an event or damages the bank
 - History sufficient to size loads for future events
 - Full local function when LTE or cloud is down
@@ -38,7 +47,8 @@ The system should answer, from anywhere: How much energy is left? How long will 
 
 - Replacing BMS, fuse, breaker, or charger protections
 - Whole-building backup or any connection to building wiring
-- Seamless (UPS-grade) AC transfer
+- Automatic AC transfer, or changes to the existing transfer method
+- Correction of existing wiring limitations
 - Multi-trailer or multi-tenant support
 
 ## 3. System inventory
@@ -48,12 +58,12 @@ The system should answer, from anywhere: How much energy is left? How long will 
 | 500 Ah 12 V LiFePO4 bank | Existing | SmartShunt; BMS data link unknown [V] |
 | Renogy 1000 W inverter | Existing | Control through remote input [V]; model unknown |
 | SRNE solar controller, up to 600 W PV | Existing | Modbus RTU, 9600 8N1; RS232 or RS485 depends on model [V] |
-| 120 VAC to 12 VDC supply, 40 A | Existing | None; AC side switched |
+| 120 VAC to 12 VDC supply, 40 A | Existing | None; hardwired; AC side switched |
 | Renogy DC-DC charger | To be removed | None |
 | LTE modem / WiFi AP | Existing, always on | Primary uplink |
 | Victron SmartShunt | To add | VE.Direct |
 | Victron Orion XS 12/12-50A | To add | VE.Direct; hardware remote on/off terminals |
-| External Anderson inlet | To add | Vehicle charging source |
+| External Anderson inlet | To add | Vehicle charging source; shares the Orion input |
 | M5Stack StamPLC (ESP32-S3) | To add | Controller |
 
 ### Planning numbers
@@ -77,12 +87,13 @@ The modem, not the controller, is likely the dominant monitoring load. At 10 W i
 flowchart LR
   subgraph Trailer
     PV[Solar, 600 W] --> SRNE[SRNE MPPT] --> BANK[(500 Ah LiFePO4)]
-    SHORE[Shore 120 VAC] --> K1[Contactor] --> PSU[40 A DC supply]
-    PSU --> SEL{Exclusive source selection}
-    VEH[Vehicle Anderson inlet] --> SEL
-    SEL --> ORION[Orion XS] --> BANK
+    SHORE[Shore 120 VAC] --> XFER[Existing manual transfer] --> OUT[All outlets]
+    BANK --> INV[1000 W inverter] --> XFER
+    AC[AC feed: location to confirm] --> K1[Charger relay] --> PSU[40 A supply, hardwired]
+    PSU --> IN((Shared Orion input))
+    VEH[Vehicle Anderson inlet] --> IN
+    IN --> ORION[Orion XS] --> BANK
     BANK --- SHUNT[SmartShunt]
-    BANK --> INV[1000 W inverter]
     SHUNT -. VE.Direct .-> PLC[StamPLC]
     ORION -. VE.Direct .-> PLC
     SRNE -. Modbus .-> PLC
@@ -97,7 +108,7 @@ flowchart LR
 ### Control authority, highest first
 
 1. Protective devices: BMS, fuses, breakers, charger limits
-2. Hardwired interlock and physical OFF/AUTO/MANUAL switch
+2. Relay-wired interlock, the manual transfer, and a physical controller bypass
 3. StamPLC local rules
 4. Local user (StamPLC buttons, local web page)
 5. Cloud user
@@ -106,68 +117,94 @@ A lower level can never override a higher one.
 
 ## 5. Power control concept
 
-### 5.1 Interlock
+### 5.1 Boundary
 
-Interpretation of the requirement [A]: shore charging and inverter operation are mutually exclusive. This prevents two faults:
+| Function | Owner |
+|---|---|
+| Shore/inverter transfer | Trained user, existing manual procedure |
+| Vehicle connection | Trained user |
+| 40 A supply on/off | StamPLC, with local bypass |
+| Inverter on/off | StamPLC through the remote input, plus the inverter's own switch |
+| Orion on/off and current reduction | StamPLC over VE.Direct |
+| Status, advisories, history | StamPLC and cloud |
 
-- **Energy loop:** inverter powers the supply, which charges the bank that feeds the inverter.
-- **AC source paralleling:** shore and inverter energize the same AC conductors.
+### 5.2 Charger/inverter interlock
 
-If AC outlets are fed from both sources, a break-before-make transfer device is also needed. Two options:
+The interlock covers the 40 A supply and the inverter only. It prevents the inverter from powering the supply that charges its own battery. It does not transfer the outlets.
 
-| Option | Advantages | Disadvantages |
-|---|---|---|
-| Listed automatic transfer switch, StamPLC only monitors and enables | Works with controller dead; simplest safety case | Less flexible logic |
-| Mechanically and electrically interlocked contactor pair, StamPLC pilots | Full control; both-off state available | More custom AC wiring and review |
+Proposed implementation: one external changeover relay. Its two positions are "charger permitted" and "inverter permitted", so both cannot be permitted at once, whatever the firmware does. A second channel can inhibit the charger, giving a both-off state for storage.
 
-Recommendation: a listed transfer switch if both sources serve common outlets. Some Renogy 1000 W models include a transfer switch, so identify the inverter first. Neutral-ground bonding must also be resolved, because the bond arrangement differs between shore and inverter operation. Have a qualified electrician review the 120 VAC design; NEC Article 551 covers recreational vehicles.
+Limits of this interlock:
 
-### 5.2 Relay loading
+- The inverter's own switch bypasses it. The StamPLC should sense inverter AC output and drop the charger when the inverter runs, however it was started.
+- The remote input may be a momentary toggle rather than a maintained contact [V]. If so, a command alone does not establish on/off state, and AC output sensing is required.
 
-- The 40 A supply draws an estimated 5.5 A at 120 VAC (560 W output, 85% efficiency [A]), more with poor power factor, plus inrush. This exceeds the 5 A StamPLC contact rating. Use an external contactor.
+### 5.3 Relay loading
+
+- The 40 A supply draws an estimated 5.5 A at 120 VAC (560 W output, 85% efficiency [A]), more with poor power factor, plus inrush. This exceeds the 5 A StamPLC contact rating. Use an external relay or contactor rated for the load.
 - The inverter is switched through its remote input, not by breaking its DC feed.
 
-| Channel | Proposed use | Preferred de-energized state |
+| Channel | Proposed use | De-energized state |
 |---|---|---|
-| R1 | Shore supply contactor pilot | Open: charger off |
-| R2 | Inverter remote enable | Open: inverter off |
-| R3 | LTE modem power cycle | Modem **on** |
-| R4 | Spare, e.g. booth lighting or noncritical DC load | To be decided |
+| R1 | Interlock changeover | Charger permitted, inverter not commanded |
+| R2 | Charger inhibit | Not inhibited |
+| R3 | LTE modem power cycle | Modem on |
+| R4 | Spare | To be decided |
 
-Trade-off to decide: with R1 off by default, a dead controller stops shore charging. The physical MANUAL position must restore it. Emergency use depends on that switch.
+With the controller dead, shore charging therefore works as it does now, and the inverter's own switch still works.
 
 StamPLC relays sit behind an I2C I/O expander. Their state through controller reset, crash, and brownout is not documented on the product page and must be bench-tested before connection to real loads.
 
-### 5.3 Two sources, one Orion input
+### 5.4 Shared Orion input
 
-| Option | Assessment |
-|---|---|
-| Supply and vehicle share one Anderson inlet; only one can be plugged in | Recommended for first release: exclusive by construction, low cost |
-| Changeover relay or ideal-diode OR | Automatic; adds high-current parts and failure modes |
-| Dedicated 120 VAC LiFePO4 charger direct to bank, Orion for vehicles only | Cleanest electrically: no double conversion, sources can run together. Adds cost; retires the 40 A supply |
+The Anderson inlet is new, so this condition does not exist in the current system: if a vehicle is connected while the 40 A supply is on, the two sources are in parallel and can feed each other. Within the shared-input constraint:
 
-The third option merits a cost comparison before the Orion wiring is finalized.
+- **Administrative rule:** disconnect shore charging before connecting a vehicle. Label the inlet and add this to user training.
+- **Firmware check:** if the Orion reports input voltage while the supply is off, a vehicle is connected. Keep the supply off until that voltage is gone.
+- **Gap:** input voltage alone cannot reliably detect a vehicle connected while the supply is already on. The administrative rule covers this case; an optional inlet-present contact would detect it.
+- **Bench check:** confirm that the unpowered supply tolerates vehicle voltage on its output [V].
 
-### 5.4 Orion current limit
+### 5.5 Orion current limit
 
 The Orion XS can deliver 50 A, which can overload the 40 A supply.
 
-- Set the *stored* limits to the supply-safe value (about 32 A). This is the fail-safe.
+- Set the *stored* limits to the supply-safe value (about 32 A). This is the fail-safe. It also caps vehicle charging at that value.
 - Victron documents a temporary charge-current limit over VE.Direct (register 0x2015 with network mode 0x200E). It expires after 1 minute without refresh and can only reduce current below the stored limit.
 - Firmware may therefore reduce current, for example for a small vehicle alternator or limited campground circuit. It must not depend on the temporary limit to protect the 40 A supply.
 - Do not write stored settings from a control loop; Victron warns of early memory failure.
 - Engine-shutdown detection must be tested with both the fixed-voltage supply and a real vehicle through the full cable length.
 
+### 5.6 Advisories for the manual transfer
+
+Isolated sensing of shore, inverter output, and the outlet circuit would let the system infer the transfer position and advise the user. It takes no action.
+
+| Condition | Advisory |
+|---|---|
+| Shore present, outlets on inverter | "Shore available; outlets still running from battery" |
+| Inverter on, outlets on shore | "Inverter running with no outlet load" |
+| Inverter on, outlets not energized | "Check transfer and breakers" |
+| Shore lost, outlets on shore | "Shore power lost; manual transfer needed" |
+
+### 5.7 Remote actuation
+
+Existing administrative controls assume a trained person at the trailer. Remote commands remove that assumption, because a remote inverter start could energize outlets with nobody present. Proposed default [A]:
+
+- Remote **off**: always allowed for the inverter and charger.
+- Remote **charger on**: allowed when interlock and vehicle checks pass.
+- Remote **inverter on**: allowed only after a person arms it locally. Arming expires after a set time.
+
 ## 6. Operating modes
 
-| Mode | Shore charger | Inverter | Behavior |
+Modes affect only the supply, inverter, Orion, reporting, and alerts. The user still performs AC transfer in every mode.
+
+| Mode | 40 A supply | Inverter | Behavior |
 |---|---|---|---|
 | Storage | By SOC rule | Off | Low reporting rate; hold bank at a partial SOC target |
-| Shore | On | Off | Charge; AC loads use shore if transfer is installed |
-| Event | Off | On by request | Runtime display, tighter alerts, usage summary |
-| Vehicle charge | Off | By request | Orion from vehicle, vehicle-specific current limit |
-| Emergency | Auto when shore returns | On | Lower SOC floor allowed; local-first operation |
-| Fault / manual | Per hardware switch | Per hardware switch | Firmware monitors only |
+| Shore | On | Off | Charge; user sets outlets to shore |
+| Event | Off | On by request | Runtime display, tighter alerts, usage summary; user sets outlets to inverter |
+| Vehicle charge | Off | By request | Orion from vehicle, reduced current if needed |
+| Emergency | On when shore returns and inverter is off | On by request | Lower SOC floor allowed; local-first operation |
+| Bypass | Manual | Manual | Firmware monitors only |
 
 Proposed starting thresholds, all configurable [A]:
 
@@ -196,7 +233,7 @@ The ESP32-S3 has three hardware UARTs, and this design uses all three.
 
 Debug output goes over native USB. A fourth serial device, such as a BMS or inverter link, needs a bus or expander; CAN remains free. Use galvanic isolation on both VE.Direct links [A], because connected grounds around a shunt can create unintended current paths.
 
-Digital inputs: shore present, inverter AC present, transfer or contactor feedback, vehicle present, and OFF/AUTO/MANUAL position. Feedback matters: a commanded relay is not proof of a changed state.
+Digital inputs: shore present, inverter AC present, outlet circuit energized, charger relay feedback, and bypass position. An inlet-present contact is optional. AC sensing needs isolated interface devices; the StamPLC inputs accept 5 to 36 VDC only. Feedback matters: a commanded relay is not proof of a changed state.
 
 ### 7.2 Environmental limit
 
@@ -259,36 +296,38 @@ A Victron Cerbo GX with the VRM portal would cover SmartShunt and Orion XS monit
 
 | Phase | Scope | Exit criterion |
 |---|---|---|
-| 0. Survey | Identify models, wiring, AC topology, BMS limits; log trailer temperature and modem draw | Section 11 questions closed |
+| 0. Survey | Identify models, document as-built wiring and the current manual procedure, BMS limits; log trailer temperature and modem draw | Section 11 questions closed |
 | 1. Bench | Extend VE.Direct library; test SmartShunt, Orion, SRNE, and relay behavior on reset | 7 days of valid data from all three devices |
 | 2. Monitor only | Install shunt and StamPLC; local display, cloud, alerts | 30 days in service, including a deliberate LTE outage |
-| 3. DC charging | Orion XS, Anderson inlet, source exclusivity | Shore and vehicle charging verified within current and temperature limits |
-| 4. AC control | Transfer/interlock, contactor, inverter control, manual switch | Interlock passes with the controller unpowered and with forced bad commands |
-| 5. Automation | Modes, SOC rules, event reports, OTA | One full SEM event without manual intervention |
+| 3. DC charging | Orion XS, Anderson inlet, shared-input rules and labels | Shore and vehicle charging verified within current and temperature limits |
+| 4. Limited control | Charger relay, inverter remote, interlock, bypass, transfer advisories | Interlock passes with forced bad commands; current manual procedure works with the controller unpowered |
+| 5. Automation | Modes, SOC rules, event reports, OTA | One full SEM event with correct advisories and no unplanned shutdown |
 
 Monitoring comes before control so that the rules are based on measured behavior. Phases 2 and 3 can swap if the Orion is needed sooner.
 
 ## 10. Principal risks
 
+These are risks introduced or affected by this project. Existing wiring limitations are out of scope.
+
 | Risk | Mitigation |
 |---|---|
 | Wrong Orion variant purchased | Specify Orion XS 12/12-50A explicitly |
-| AC sources paralleled or energy loop | Hardwired interlock; no firmware-only protection |
-| Supply back-feeds a vehicle | Physically exclusive Orion input |
+| Inverter powers the 40 A supply | Changeover-relay interlock plus inverter output sensing |
+| Vehicle and supply connected together | Administrative rule, inlet label, firmware check |
 | 40 A supply overloaded | Stored Orion limits set to supply-safe value |
-| Remote inverter start while someone is working on wiring | Physical OFF position that removes the enable circuit |
+| Remote command energizes outlets unattended | Local arming; remote off always available |
+| Users rely on an incorrect advisory | Advisories supplement the written procedure; stale or conflicting inputs show "unknown" |
+| Controller failure blocks existing operation | De-energized defaults and bypass, both tested |
 | Controller overheats | Temperature survey, placement, over-temperature alert |
-| Emergency use fails with controller down | Tested MANUAL path and a printed one-page procedure |
-| Building back-feed during emergency use | Loads plug into the trailer only; no building connection |
 
 ## 11. Open questions
 
-Decisions that shape the design:
+Decisions and facts that shape the design:
 
-1. What AC loads exist? Do any outlets need both shore and inverter power, or does shore feed only the charger supply?
-2. Exact inverter model, and does it have a built-in transfer switch and a wired remote input?
-3. Must vehicle and shore charging ever be connected together, or is one shared inlet acceptable?
-4. Should the inverter be startable remotely, or only stoppable remotely?
+1. Where is the 40 A supply's AC feed: directly on shore, or on the circuit downstream of the manual transfer? If it is only on shore, the inverter cannot feed it and the interlock is a secondary safeguard.
+2. Exact inverter model, and does it have a wired remote input? Is that input momentary or maintained?
+3. Is local arming acceptable for remote inverter start, or should remote start be unrestricted or omitted?
+4. What is the current manual transfer method (plug swap, switch, other)? This sets where outlet sensing can connect.
 
 Facts to collect:
 
