@@ -7,6 +7,7 @@ Single place for what is settled, open, and deferred. The fixed constraints on t
 | Topic | Decision |
 |---|---|
 | Installation | Orion tested on the bench, then installed together with the monitoring hardware, SmartShunt, and Anderson inlet |
+| Charger relay | Installed in the same step as the StamPLC (decided 2026-12-25). Its use before phase 3 is open; see PRD.md, Q2 |
 | Battery temperature sensor | Ordered with the SmartShunt (ASS000100000) |
 | Vehicle charging | Keep the 40 A supply off when a vehicle is already connected; accept the reverse case |
 | Inverter start | Local momentary arm required; remote off always allowed |

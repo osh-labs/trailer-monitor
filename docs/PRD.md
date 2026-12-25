@@ -1,6 +1,6 @@
 # Product Requirements
 
-Status: draft 1 for owner review, 2026-12-25. Nothing here is built.
+Status: draft 2 for owner review, 2026-12-25. Draft 2 records the owner's decision that the charger relay is installed together with the StamPLC. Nothing here is built.
 
 This document states what the product must do and how each release is accepted. It does not repeat the designs. Each requirement names the document that holds the detail.
 
@@ -18,8 +18,8 @@ If this document and a design document disagree, that is an error to report, not
 
 | # | Item | Recommendation |
 |---|---|---|
-| Q1 | Is release 1 monitoring only (roadmap phase 2), with control and automation as releases 2 and 3? Section 4 assumes this | Yes |
-| Q2 | Storage before release 2. The charger relay does not exist until release 2, so the 80% or 90% reserve cannot be held automatically. With shore connected, the bank will stay near 100% | Accept until release 2. In summer, turn the 15 A supply switch off by hand if the lower level is wanted. The reserve-low alarm works in both cases |
+| Q1 | Is release 1 monitoring plus the charger relay (Q2), with the remaining control and automation as releases 2 and 3? Section 4 assumes this | Yes |
+| Q2 | Decided: the charger relay is installed with the StamPLC, in release 1. Not yet decided: what the relay does in release 1. Section 5 assumes three local rules and no remote command: (a) hold the storage reserve, (b) keep the supply off while a vehicle feeds the Orion, (c) keep the supply off while the inverter is commanded on | Accept (a) to (c). All are decisions made by the StamPLC from its own measurements. Remote charger on and off stays in release 2, with the command rules, roles, and audit record |
 | Q3 | Push provider | Pushover, after a check of price and limits |
 | Q4 | Text provider and sender registration | Start the registration now. Approval takes time. Release 1 can ship with push only and add text when approved |
 | Q5 | Who gets access besides the owner, and who may control (release 2)? | Decide before release 1 goes live. Names stay in Cloudflare, not in this repository |
@@ -53,8 +53,8 @@ Parts: an M5Stack StamPLC controller in the trailer, a Victron SmartShunt and Or
 
 | Release | Roadmap phase | Content |
 |---|---|---|
-| 1. Monitoring | 0 to 2 | Survey, bench test, installation of the SmartShunt, Orion XS, Anderson inlet, and StamPLC; dashboard, alerts, local display. No command changes power equipment |
-| 2. Limited control | 3 | Charger relay, inverter remote, interlock, bypass, vehicle check, modem power cycle, battery heater, storage reserve |
+| 1. Monitoring | 0 to 2 | Survey, bench test, installation of the SmartShunt, Orion XS, Anderson inlet, StamPLC, and charger relay; dashboard, alerts, local display; local charger rules (Q2). No remote command changes power equipment |
+| 2. Limited control | 3 | Remote charger command, inverter remote, interlock, bypass, vehicle check, modem power cycle, battery heater, storage reserve |
 | 3. Automation | 4 | Rules by operating mode, automatic event reports, over-the-air update |
 
 Not in any release:
@@ -84,7 +84,7 @@ These come from the fixed constraints. They are not open for change in this docu
 | SAF-6 | A controller reset never starts the inverter and never turns on the heater | D | CONTROL 3 |
 | SAF-7 | Control authority, highest first: protective devices; wired interlock and bypass; StamPLC rules; local user; cloud user. A lower level never overrides a higher one | D | VISION 4 |
 | SAF-8 | The Orion's stored current limit is set to a value that is safe for the 40 A supply (about 32 A). Firmware never depends on a temporary limit for that protection | D; value V | CONTROL 5 |
-| SAF-9 | The 40 A supply stays off while a vehicle feeds the Orion input. Release 1: by hand at the 15 A switch. Release 2: by firmware check | D | CONTROL 5 |
+| SAF-9 | The 40 A supply stays off while a vehicle feeds the Orion input. By firmware check from release 1 (Q2). The reverse case, a vehicle connected while the supply is already on, is an accepted risk | D; release P | CONTROL 5 |
 | SAF-10 | The battery heater runs on shore power only, by wiring, and has a thermal cutoff that does not depend on the controller | D | CONTROL 7 |
 
 ### 5.2 Measurement and data (release 1)
@@ -139,16 +139,30 @@ These come from the fixed constraints. They are not open for change in this docu
 |---|---|---|---|
 | TEL-1 | The trailer starts every connection: MQTT over TLS, with a certificate on each side. The modem needs no inbound port | P | MONITORING 8 |
 | TEL-2 | Messages are readable JSON with a schema version, at most 2,048 bytes each | D | TELEMETRY_PLAN 4, 11 |
-| TEL-3 | The trailer accepts three inbound messages only: live-view request, alarm levels, and mode. None changes power equipment | D | TELEMETRY_PLAN 5 |
+| TEL-3 | The trailer accepts three inbound messages only: live-view request, alarm levels, and mode. None changes power equipment. A mode change to or from storage does change which local charger rule applies (CHG-2) | D | TELEMETRY_PLAN 5 |
 | TEL-4 | The device credential is unique, entered at the device, and never in this repository or in a firmware image. The device can write to its own topics only | P | MONITORING 8 |
 | TEL-5 | The message format works unchanged through a Blues Notecard, if one is added later | D | TELEMETRY_PLAN 16 |
 | TEL-6 | Normal data use is about 66 MB per month, which the data plan covers | D | TELEMETRY_PLAN 11 |
 
-### 5.7 Control (release 2)
+### 5.7 Charger relay (release 1)
+
+The relay is installed in release 1 (decided). The rules below are the proposed use of it in release 1 (Q2).
 
 | ID | Requirement | Status | Detail |
 |---|---|---|---|
-| CTL-1 | Turn the 40 A supply on and off with a relay in series with the existing 15 A switch. Remote "on" is accepted when the interlock and vehicle checks pass | D | CONTROL 3, 4 |
+| CHG-1 | An external relay, in series with the existing 15 A switch, turns the 40 A supply on and off. With the relay coil off, or the controller failed, the supply is permitted, so shore charging works as it does now | D; relay rating V | CONTROL 3 |
+| CHG-2 | Storage mode holds the bank at 80% in summer and 90% in winter. Charging restarts 5 points lower. The season is a user setting | D; restart level P | CONTROL 8 |
+| CHG-3 | The supply stays off while a vehicle feeds the Orion input (SAF-9) | D; release P | CONTROL 5 |
+| CHG-4 | The supply stays off while the inverter is commanded on. This is a firmware rule only. The wired interlock (SAF-3) comes in release 2, and the manual procedure stays the control until then | P | CONTROL 2 |
+| CHG-5 | A relay decision never uses an unavailable or stale value. If SOC is not valid, the supply stays permitted | P | MONITORING 2 |
+| CHG-6 | The relay has minimum on and off times. Each change is reported as an event with its reason | P | CONTROL 3 |
+| CHG-7 | No battery heater exists in release 1. Below 0 °C the pack BMS blocks charging, and the reserve can fall until the bank warms. The reserve-low alarm reports it | D | CONTROL 7 |
+
+### 5.8 Control (release 2)
+
+| ID | Requirement | Status | Detail |
+|---|---|---|---|
+| CTL-1 | Remote charger on and off, through the relay of CHG-1. Remote "on" is accepted when the interlock and vehicle checks pass | D | CONTROL 3, 4 |
 | CTL-2 | Turn the inverter off through its remote input, in series with the existing switch. "On" follows SAF-2 | D; circuit V | CONTROL 2 |
 | CTL-3 | The arm button opens a window of 5 minutes for one start command. Arming clears on use, timeout, reset, or an energized AC circuit | D; 5 min P | CONTROL 4 |
 | CTL-4 | Every remote command has an ID, an expiry, an answer with a reason, and an audit record. An expired command is dropped, never queued | D | CONTROL 4 |
@@ -157,19 +171,18 @@ These come from the fixed constraints. They are not open for change in this docu
 | CTL-7 | Turn the inverter off automatically at 20% SOC (10% in emergency mode). An unavailable SOC does not trigger this; battery voltage is the fallback | P | CONTROL 4 |
 | CTL-8 | Reduce Orion current over VE.Direct when needed, for example for a small alternator | D | CONTROL 5 |
 | CTL-9 | Power-cycle the LTE modem with a relay | D | CONTROL 3 |
-| CTL-10 | Storage mode holds the bank at 80% in summer and 90% in winter. Charging restarts 5 points lower. The season is a user setting | D; restart level P | CONTROL 8 |
 | CTL-11 | In storage, do a full charge every 60 days to synchronize the SOC | P | CONTROL 8 |
 | CTL-12 | A "charge to 100%" request, local or remote, prepares for an expected outage. It ends after 7 days unless renewed | D; 7 days P | CONTROL 8 |
 | CTL-13 | The heater runs only as part of a charge request, when a pack is below 5 °C, and heats to 8 °C. It stops with an alarm if the temperature is missing, does not rise, or a time limit is reached. There is no direct heater command | D; sequence P | CONTROL 7 |
 
-### 5.8 Automation (release 3)
+### 5.9 Automation (release 3)
 
 | ID | Requirement | Status | Detail |
 |---|---|---|---|
 | AUT-1 | Each operating mode applies its own rules for the supply, inverter permission, reporting, and alerts | P | VISION 5 |
 | AUT-2 | Signed over-the-air firmware update with rollback. No update while the inverter is active | P | MONITORING 11 |
 
-### 5.9 General
+### 5.10 General
 
 | ID | Requirement | Status | Detail |
 |---|---|---|---|
@@ -193,6 +206,9 @@ A release is accepted when every line passes.
 | 1, installed | Shore and vehicle charging stay within current and temperature limits |
 | 1, installed | A test alarm reaches the phone by push (and by text, once registration is approved) |
 | 1, installed | With LTE off, the screen and the local page still show status |
+| 1, installed | With the controller unpowered, shore charging works through the relay as it does now |
+| 1, installed | In storage mode, the bank completes one cycle: charging stops at the target and restarts 5 points lower |
+| 1, installed | The supply stays off with vehicle voltage at the Orion input, and with the inverter commanded on |
 | 2 | The interlock holds when bad commands are forced |
 | 2 | With the controller unpowered, the manual procedure works, including the bypass |
 | 2 | An inverter start without the local arm is rejected. A reset during an armed window clears it |
@@ -212,8 +228,9 @@ Software steps M1 to M4 need no Victron hardware and no trailer access.
 | M4 | Firmware link and outage buffer | M2, M3 |
 | M5 | SmartShunt and Orion on the bench | Hardware; a tagged release of the VE.Direct library with SmartShunt and Orion XS support. That work is on an unmerged branch and is not yet tested on hardware |
 | M6 | SRNE reader | Survey: SRNE model and port |
-| M7 | Installation and 30-day run | M4, M5, M6; survey: controller temperature |
-| Release 2 design | Relays, interlock, bypass, heater | Survey: inverter model and remote circuit, AC circuit layout, pack models |
+| M3 addition | Charger rules CHG-2 to CHG-6, tested against the simulator | Q2 |
+| M7 | Installation, with the charger relay, and 30-day run | M4, M5, M6; survey: controller temperature, 40 A supply model and input current, what else the 15 A switch feeds; bench: relay state through reset |
+| Release 2 design | Interlock relay, bypass, heater | Survey: inverter model and remote circuit, AC circuit layout, pack models |
 
 ## 8. Main risks
 
@@ -237,3 +254,4 @@ Found during this review. Not corrected here.
 | MONITORING 5, first table row | Says "Normal and event". Decision D6 removed the "Normal" mode. Should read "Every mode except storage" |
 | plans/telemetry-m1/PLAN.md and PROGRESS.md | The integration branch named there was merged with PR 4. A new branch name is needed before the build starts |
 | README.md | The document table does not list TELEMETRY_PLAN.md. Slice S2 of the M1 plan adds it |
+| VISION 6; MONITORING, first line; CONTROL, first line; TELEMETRY_PLAN 3 (C7) and 13 (`storage_topup`) | They place the charger relay and the storage reserve in phase 3 and state that phase 2 has no control path. The decision in Q2 changes this. Update them after Q2 is answered |
