@@ -14,7 +14,7 @@ Wave 1 running (S1, S2, S3). On each completion: merge, test, review, then dispa
 | ID | Title | Wave | Model | Review | Status | Slice branch | Merge SHA | Tested SHA | Tests | Notes |
 |----|-------|------|-------|--------|--------|--------------|-----------|------------|-------|-------|
 | S1 | Registry and checker | 1 | opus | R2 | dispatched | claude/laughing-brahmagupta-aistuz--S1 (local) | | | | Contract: test_telemetry_registry |
-| S2 | Project layout | 1 | sonnet | R0 | dispatched | claude/laughing-brahmagupta-aistuz--S2 (local) | | | | No test target |
+| S2 | Project layout | 1 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S2 (local) | 5cfe31e | 5cfe31e | pass | No test target; acceptance 4/4 |
 | S3 | Plant model | 1 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S3 (local) | | | | Contract: test_sim_model |
 | S4 | Message builder and golden examples | 2 | opus | R2 | todo | | | | | Contract: test_telemetry_messages |
 | S5 | Device fronts | 2 | opus | R1 | todo | | | | | Contract: test_sim_devices |
