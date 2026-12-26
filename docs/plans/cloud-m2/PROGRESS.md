@@ -15,10 +15,10 @@ Wait for S1, S2, S3; merge each as it completes. S5 and S15 have no dependencies
 |----|-------|------|-------|--------|--------|--------------|-----------|------------|-------|-------|
 | S1 | Database | 1 | opus | R2 | dispatched | | | | | Contract: test_cloud_db |
 | S2 | Settings and project layout | 1 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S2 (local) | 81f1f32 | 81f1f32 | pass | Tests on 3.13 and 3.9; R1 pass. S13: use the default of `problems(live=)` |
-| S3 | Login check and roles | 1 | opus | R2 | dispatched | | | | | Contract: test_cloud_auth |
+| S3 | Login check and roles | 1 | opus | R2 | merged | claude/inspiring-curie-7261wx--S3 (local) | 58d8127 | 58d8127 | pass | Contract: test_cloud_auth. R2 running. S13: give `Access` the real clock, also with `serve --clock data` |
 | S4 | Ingest | 2 | opus | R2 | todo | | | | | Contract: test_cloud_ingest |
 | S5 | Broker connection of the service | 2 | opus | R1 | dispatched | | | | | |
-| S6 | Web core | 2 | opus | R2 | todo | | | | | Contract: test_cloud_web |
+| S6 | Web core | 2 | opus | R2 | dispatched | | | | | Contract: test_cloud_web |
 | S7 | Alarm book | 3 | opus | R2 | todo | | | | | Contract: test_cloud_alarmbook |
 | S8 | Read side | 3 | opus | R1 | todo | | | | | Contract: test_cloud_api_read |
 | S9 | Requests to the trailer | 3 | opus | R2 | todo | | | | | Contract: test_cloud_api_write |
