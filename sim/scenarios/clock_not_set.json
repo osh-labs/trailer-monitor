@@ -1,0 +1,22 @@
+{
+  "name": "clock_not_set",
+  "seed": 24,
+  "start_utc": "2027-02-12T12:00:00Z",
+  "duration_s": 7200,
+  "config": {
+    "mode": "event",
+    "plant": {"start_soc_ppm": 800000},
+    "inputs": {"dc_load_w": 40}
+  },
+  "actions": [
+    {"at": 0, "do": "clock", "to": "unset"},
+    {"at": 0, "do": "link", "up": false},
+    {"at": 1800, "do": "link", "up": true},
+    {"at": 1830, "do": "clock", "to": "sync"}
+  ],
+  "expect": [
+    "the first records have no time and time_uncertain is true",
+    "a clock_set event follows the sync",
+    "uptime_s gives the time of the early records within 1 s"
+  ]
+}

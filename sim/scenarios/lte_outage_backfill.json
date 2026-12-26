@@ -1,0 +1,27 @@
+{
+  "name": "lte_outage_backfill",
+  "seed": 21,
+  "start_utc": "2027-02-10T12:00:00Z",
+  "duration_s": 21600,
+  "config": {
+    "mode": "event",
+    "plant": {"start_soc_ppm": 800000},
+    "inputs": {"dc_load_w": 40}
+  },
+  "actions": [
+    {"at": 3600, "do": "link", "up": false},
+    {"at": 5400, "do": "device", "device": "orion", "to": "lost"},
+    {"at": 6300, "do": "device", "device": "orion", "to": "restore"},
+    {"at": 12600, "do": "device", "device": "solar", "to": "lost"},
+    {"at": 14400, "do": "link", "up": true},
+    {"at": 14420, "do": "duplicate", "count": 2},
+    {"at": 18000, "do": "device", "device": "solar", "to": "restore"}
+  ],
+  "expect": [
+    "records created during the outage are only on the backfill topics",
+    "orion_lost, raised and cleared during the outage, has no live event",
+    "solar_lost, active at the reconnect, is in the first status",
+    "no (boot, seq) is missing",
+    "two records are sent twice, with identical text"
+  ]
+}

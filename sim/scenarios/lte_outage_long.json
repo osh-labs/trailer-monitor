@@ -1,0 +1,20 @@
+{
+  "name": "lte_outage_long",
+  "seed": 22,
+  "start_utc": "2027-02-10T12:00:00Z",
+  "duration_s": 1382400,
+  "config": {
+    "mode": "shore",
+    "plant": {"start_soc_ppm": 800000},
+    "inputs": {"shore": true, "dc_load_w": 20}
+  },
+  "actions": [
+    {"at": 3600, "do": "link", "up": false},
+    {"at": 1360800, "do": "link", "up": true}
+  ],
+  "expect": [
+    "a buffer_overflow event gives the number of lost records",
+    "the missing records are the oldest ones of the outage",
+    "the rest of the buffer is sent before the end"
+  ]
+}
