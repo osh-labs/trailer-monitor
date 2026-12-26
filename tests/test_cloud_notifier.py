@@ -267,7 +267,7 @@ class RuleTest(Case):
 
     def test_p10_refused(self):
         for answer, note in (((400, {"status": 0, "errors": ["user is invalid", "no"]}),
-                              "user is invalid, no"), ((429, {}), "HTTP 429"),
+                              "user is invalid, no"), ((403, {}), "HTTP 403"),
                              ((200, {"status": 0}), "HTTP 200")):
             with self.subTest(note=note):
                 a = self.alarm()
@@ -275,6 +275,113 @@ class RuleTest(Case):
                 self.assertEqual(self.tick(T), [2])
                 self.assertEqual((self.state(a), self.row(a)["push_note"]), ("failed", note))
                 self.assertEqual(self.tick(T + 9000), [])
+
+    def test_p10_quota_waits_an_hour(self):
+        for level, priority in (("critical", 2), ("warning", 0)):
+            with self.subTest(level=level):
+                a = self.alarm(level)
+                self.push.always = (429, {"status": 0, "errors": ["over quota"]})
+                tries = [s for s in range(0, 7300, 10) if self.tick(T + s)]
+                self.assertEqual(tries, [0, 3600, 7200])
+                self.assertEqual((self.state(a), self.row(a)["push_note"]),
+                                 ("pending", "over quota"))
+                self.restart()
+                self.assertEqual(self.tick(T + 7301), [priority])
+                self.push.always = None
+                self.assertEqual(self.tick(T + 10901), [priority])
+                self.assertIsNone(self.row(a)["push_note"])
+                self.ack(a, T + 10902)
+                self.tick(T + 10902)
+
+    def test_p10_quota_ends_when_acknowledged_or_closed(self):
+        a, b = self.alarm(), self.alarm()
+        self.push.always = (429, {})
+        self.assertEqual(self.tick(T), [2, 2])
+        self.ack(a, T + 1)
+        self.clear(b, T + 1)
+        self.assertEqual(self.tick(T + 2), [0])  # b: raised and cleared, tried once
+        self.assertEqual((self.state(a), self.state(b)), ("failed", "failed"))
+        self.restart()
+        self.assertEqual(self.tick(T + 9000), [])
+
+    def test_p10_quota_at_the_emergency_step_of_a_warning(self):
+        a = self.alarm("warning")
+        self.tick(T)
+        self.push.always = (429, {})
+        self.assertEqual(self.tick(T + 1800), [2])
+        self.assertEqual(self.tick(T + 5399), [])
+        self.assertEqual(self.state(a), "sent")
+        self.push.always = None
+        self.assertEqual(self.tick(T + 5400), [2])
+        self.assertEqual(self.state(a), "repeat")
+
+    def test_p10_quota_at_a_new_message_after_expiry(self):
+        a = self.alarm()
+        self.tick(T)
+        self.push.receipt["expired"] = 1
+        self.push.answers = [(200, {"status": 1, "expired": 1}), (429, {})]
+        self.assertEqual(self.tick(T + 3000), ["read r1", 2])
+        self.assertEqual(self.tick(T + 6599), [])
+        self.assertEqual(self.tick(T + 6600), [2])
+        self.assertEqual((self.state(a), self.row(a)["push_count"]), ("repeat", 2))
+
+    def test_start_queues_again(self):
+        self.restart(None, None)
+        a = self.alarm()
+        self.tick(T)
+        self.assertEqual(self.state(a), "not_configured")
+        self.restart()
+        self.push.answers = [(400, {"status": 0})]
+        self.assertEqual(self.tick(T + 1), [2])
+        self.assertEqual(self.state(a), "failed")
+        self.assertEqual([s for s in range(2, 9000, 100) if self.tick(T + s)], [])
+        self.restart()
+        self.push.answers = [(400, {"status": 0})]
+        self.assertEqual(self.tick(T + 9000), [2])
+        self.assertEqual(self.state(a), "failed")
+        self.restart()
+        self.assertEqual(self.tick(T + 9001), [2])
+        self.assertEqual((self.state(a), self.row(a)["push_note"]), ("repeat", None))
+
+    def test_start_does_not_queue_finished_alarms(self):
+        for state in ("failed", "not_configured"):
+            for values in ({"cleared_s": T}, {"ack_s": T}, {"history": 1},
+                           {"level": "information"}, {"label": "demo2"}):
+                a = self.alarm(**dict(values, push_state=state, push_note="x"))
+                self.restart()
+                self.assertEqual(self.tick(T + 1), [])
+                self.assertEqual((self.state(a), self.row(a)["push_note"]), (state, "x"))
+
+    def test_start_obeys_the_hourly_limit(self):
+        ids = [self.alarm(push_state="failed", push_note="x") for _ in range(31)]
+        self.assertEqual(self.tick(T), [2] * 30)
+        self.assertEqual((self.state(ids[-1]), self.row(ids[-1])["push_note"]),
+                         ("pending", None))
+
+    def test_start_after_a_failed_emergency_step(self):
+        a = self.alarm("warning")
+        self.tick(T)
+        self.push.answers = [(400, {"status": 0})]
+        self.assertEqual(self.tick(T + 1800), [2])
+        self.assertEqual(self.state(a), "failed")
+        self.restart()
+        self.assertEqual(self.tick(T + 1801), [2])  # not the first message again
+        self.assertEqual((self.state(a), self.row(a)["push_count"]), ("repeat", 2))
+
+    def test_start_after_a_failed_new_message(self):
+        a = self.alarm()
+        self.tick(T)
+        # The second answer is of an application that does not know the receipt.
+        for read in ((200, {"status": 1, "expired": 1}), (404, {"status": 0})):
+            self.push.answers = [read, (400, {"status": 0})]
+            self.assertEqual(self.tick(T + 3000), ["read r1", 2])
+            self.assertEqual(self.state(a), "failed")
+            self.restart()
+            with db.write(self.conn):
+                self.conn.execute("UPDATE alarm SET receipt_checked_s = ?", (T,))
+        self.push.receipt["expired"] = 1
+        self.assertEqual(self.tick(T + 3001), ["read r1", 2])
+        self.assertEqual((self.state(a), self.row(a)["push_count"]), ("repeat", 2))
 
     def test_p10_cancel(self):
         a = self.alarm()
