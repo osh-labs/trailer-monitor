@@ -105,6 +105,7 @@ class Twin:
         self._view = {}  # field name: (state, value, age_s)
         self._devices = {}  # group: (device state, age_s)
         self._inputs = {}
+        self._input_ms = {}  # input: time of the last reading
         self._load_15 = _Average(15 * 60)
         self._load_60 = _Average(60 * 60)
         self._final_sent = False
@@ -124,6 +125,8 @@ class Twin:
         if source not in self._reg.mode_sources:
             raise ValueError("unknown mode source: " + source)
         remote = source == "remote"
+        if remote and request is None:
+            raise ValueError("a remote request needs its number")
         result = "applied"
         if name not in self._reg.modes:
             result = "unknown_mode"
@@ -207,8 +210,8 @@ class Twin:
     def tick(self, now_ms, samples, inputs, link_age):
         """Process one second and return the records it produced.
 
-        `inputs` holds ac_on and inverter_cmd; one that is missing or None was
-        never read. `link_age` maps a device group to the milliseconds since
+        `inputs` holds ac_on and inverter_cmd, missing or None if not read.
+        `link_age` maps a device group to the milliseconds since
         its last frame, or None. A group without samples is not installed.
         """
         self._out = []
@@ -288,7 +291,14 @@ class Twin:
                 view[name] = (s.state, s.value, age_s)
         for f in self._by_group["inputs"]:
             value = inputs.get(f.name)
-            view[f.name] = NEVER if value is None else ("valid", value, 0)
+            if value is not None:
+                self._input_ms[f.name] = self._now_ms
+                view[f.name] = ("valid", value, 0)
+            elif f.name in self._input_ms:
+                age_ms = self._now_ms - self._input_ms[f.name]
+                view[f.name] = ("unavailable", None, age_ms // 1000)
+            else:
+                view[f.name] = NEVER
         self._view = view
 
         self._fresh = []
