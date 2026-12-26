@@ -21,7 +21,7 @@ S10 and S11 running; S9 R2 review running.
 | S6 | Alarm engine | 2 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S6 (local) | f1c128a | f1c128a | pass | Contract: test_sim_alarms. R2 found runtime -1 bug; fixed, 34 tests |
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S7 (local) | 6b20e4e | 6b20e4e | pass | |
 | S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S8 (local) | f91da04 | f91da04 | pass | Contract: test_sim_twin. R2 pass; follow-up fixed two record faults |
-| S9 | Link, outage buffer, and backfill | 3 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S9 (local) | 37f3f56 | 37f3f56 | pass | Contract: test_sim_link. R2 review running |
+| S9 | Link, outage buffer, and backfill | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S9 (local) | 37f3f56 | 37f3f56 | pass | Contract: test_sim_link. R2 pass |
 | S10 | Scenario runner and file sink | 4 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S10 (local) | | | | Contract: test_sim_runner |
 | S11 | MQTT sink | 4 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S11 (local) | | | | |
 | S12 | Scenarios: day, event, storage, shore | 5 | sonnet | R1 | todo | | | | | |
