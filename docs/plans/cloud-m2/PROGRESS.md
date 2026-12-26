@@ -25,7 +25,7 @@ Wait for S16, S17 and the S13 review. S12 waits for the owner (see Blocked); the
 | S10 | Alerts | 4 | opus | R2 | verified | claude/inspiring-curie-7261wx--S10 (local) | 89b100f | 89b100f | pass | R2 ok; silent-alarm defect fixed, 89b100f (resend can lag up to 300 s if receipt reads were already failing). S8/S12: `push_note` "cleared message sent" is not an error |
 | S11 | Event reports and energy | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 ok (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
 | S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | blocked | | | | | Contract: test_cloud_static |
-| S13 | Service and command line | 5 | opus | R2 | merged | claude/inspiring-curie-7261wx--S13 (local) | ebdba3d | ebdba3d | pass | Contract: test_cloud_service. R2 running. `serve --clock data` is web only; `serve` without a broker host starts and shows `broker_down` |
+| S13 | Service and command line | 5 | opus | R2 | verified | claude/inspiring-curie-7261wx--S13 (local) | ebdba3d | ebdba3d | pass | Contract: test_cloud_service. R2 ok; D-1, D-3, D-8, D-9 resolved. `serve --clock data` is web only; `serve` without a broker host starts and shows `broker_down` |
 | S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | todo | | | | | |
 | S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
 | S16 | Deployment files, broker test, runbook | 6 | opus | R2 | dispatched | | | | | Broker test skips without mosquitto and openssl |
@@ -66,6 +66,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-12 (S10 review, for the S16 runbook): if Pushover accepts an emergency message but the answer is lost, a second is sent and the first cannot be cancelled; the phone may repeat up to 50 min after acknowledgement
 
 - D-13 (S13): in an empty database, a stale retained `config` with a higher boot, received before the first status, blocks newer configs until the boot number catches up (ingest)
+
+- D-14 (S13 review): `replay` into a database with real pending alarms marks them `not_configured` (final); use a separate database. Also `service.run` has no test for SIGTERM or `--clock data`; `Ingest._live` is not rolled back if `observe` fails (display only)
 
 ## Blocked
 
