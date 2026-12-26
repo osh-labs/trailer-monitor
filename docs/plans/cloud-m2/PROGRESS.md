@@ -30,7 +30,7 @@ Wait for S18, the S12 follow-up fix and the S14 review. Then final integration (
 | S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
 | S16 | Deployment files, broker test, runbook | 6 | opus | R2 | verified | claude/inspiring-curie-7261wx--S16 (local) | 5ca2707 | 5ca2707 | pass | 3.13 and 3.9, broker test ran; R2 ok. Added `use_username_as_clientid true` beyond the plan |
 | S17 | End-to-end tests with the simulator | 6 | opus | R1 | verified | claude/inspiring-curie-7261wx--S17 (local) | c6ad345 | c6ad345 | pass | 3.13 and 3.9; R1 ok. By P3 an unacknowledged offline alert also repeats as an emergency after 1,800 s |
-| S18 | Documents | 6 | sonnet | R0 | dispatched | | | | | Uses the answers under Decisions |
+| S18 | Documents | 6 | sonnet | R0 | merged | claude/inspiring-curie-7261wx--S18 (local) | 08d9baa | 08d9baa | pass | R0; acceptance 4/4. Status lines say "on a branch": revise after merge to main |
 
 Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank.
 
