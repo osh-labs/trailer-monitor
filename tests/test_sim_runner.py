@@ -66,6 +66,8 @@ class Scenarios(unittest.TestCase):
                       {"do": "shore", "on": True}, "shore",
                       {"at": 1, "do": "clock", "to": "unset"},
                       {"at": 1, "do": "ac_load", "w": 1.5},
+                      {"at": 1, "do": "packs_online", "count": 0},
+                      {"at": 1, "do": "packs_online", "count": 6},
                       {"at": 1, "do": "thresholds",
                        "thresholds": {"battery_low": {"raise": "x"}}}):
             with self.subTest(wrong), self.assertRaises(ValueError):
@@ -310,6 +312,15 @@ class CommandLine(unittest.TestCase):
             code, _, err = self.call("run", "smoke", "--sink", "mqtt")
         self.assertEqual((code, err), (1, "error: not acknowledged\n"))
         self.assertTrue(made[0].messages[0].topic.startswith("tm/demo2/"))
+
+    def test_mqtt_summary_omits_the_label(self):
+        module = mock.Mock(MqttSink=lambda settings: sinks.MemorySink())
+        with mock.patch.dict(sys.modules, {"sim.mqtt_sink": module}), \
+                mock.patch.dict(os.environ, {"TM_DEVICE_LABEL": "demo2"}):
+            code, _, err = self.call("run", "smoke", "--sink", "mqtt")
+        self.assertEqual(code, 0)
+        self.assertNotIn("demo2", err)
+        self.assertRegex(err, r"(?m)^ *\d+ status$")
 
 
 if __name__ == "__main__":

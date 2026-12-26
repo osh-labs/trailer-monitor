@@ -156,6 +156,14 @@ class RegistryTest(unittest.TestCase):
             "missing section": good.replace('"stale_s"', '"stale"'),
             "failed check": good.replace('"version": 1', '"version": 2'),
         }
+        # Every section with a value of the wrong type.
+        for section, value in json.loads(good).items():
+            wrongs = [None, [], [[]]]
+            if isinstance(value, dict):
+                wrongs += [7, "x", {"x": None}]
+            for wrong in wrongs:
+                bad["%s is %r" % (section, wrong)] = json.dumps(
+                    dict(json.loads(good), **{section: wrong}))
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "registry.json")
             for what, text in bad.items():
