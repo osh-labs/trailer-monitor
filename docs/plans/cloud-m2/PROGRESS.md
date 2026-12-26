@@ -7,7 +7,7 @@ Current wave: complete (6 of 6)   Max parallel: 3
 
 ## Next step
 
-D-11 fixed and reviewed (1e7e933). D-6 and D-7 (a5f6100): R2 blocking, sent back to the S7 author. Then re-review, plan rules, and the second (last) full-suite run.
+D-6, D-7, D-11 fixed and reviewed. Running the second (last) full-suite pass.
 
 ## Slices
 
@@ -53,15 +53,15 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 - D-5 (S9 review): a `not_sent` `in_live` can turn `applied` if an earlier live session is still streaming; request history only, no effect on the trailer. Left as is
 
-- D-6 (S7 review, rule A2 as written; owner to decide): a queued raise-clear-raise delivered after the connect `status` can give two `pending` instances (duplicate alert)
-- D-7 (S7 review, rules A2 and A4; owner to decide): a live clear with no open instance is dropped, so no history row when its raise was late or backfilled
+- D-6: fixed, b1f0088; R2 ok (first attempt a5f6100 was blocking)
+- D-7: fixed, b1f0088; R2 ok
 - D-8 (S7 review, for S13): `Core.handle` must run ingest and `observe` inside one `db.write`, and restore `Book._boot` after a rollback
 
 - D-9 (S8 review, for S13): web reads take no lock; give them their own connection or run them inside `db.write` (see D-1)
 
 - D-10 (S8 fix): `/api/health` picks the newest minute record by `time_s`, so a record stamped ahead by an uncertain clock stays newest until real time passes it. Device `age_s` is the device counter; read it with `status_age_s` (S12)
 
-- D-11 (S10, rule gaps; owner to decide): `not_configured` and `failed` are final, including a 429 quota answer, so a still-open alarm is not sent after the fix; an alarm acknowledged while `pending` is still sent once
+- D-11: fixed, 1e7e933; R2 ok
 
 - D-12 (S10 review, for the S16 runbook): if Pushover accepts an emergency message but the answer is lost, a second is sent and the first cannot be cancelled; the phone may repeat up to 50 min after acknowledgement
 
