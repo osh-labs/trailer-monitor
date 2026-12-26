@@ -1,0 +1,35 @@
+[Unit]
+Description=Trailer monitor cloud service
+Wants=network-online.target
+After=network-online.target mosquitto.service
+
+[Service]
+User=tm-cloud
+Group=tm-cloud
+WorkingDirectory=/opt/trailer-monitor
+EnvironmentFile=/etc/trailer-monitor/cloud.env
+ExecStart=/opt/trailer-monitor/venv/bin/python -m cloud serve
+Restart=on-failure
+RestartSec=10
+# The service waits up to 50 s for its threads.
+TimeoutStopSec=60
+MemoryMax=200M
+
+# /var/lib/trailer-monitor is the only writable folder.
+StateDirectory=trailer-monitor
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
