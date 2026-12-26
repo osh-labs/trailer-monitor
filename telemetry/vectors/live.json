@@ -1,0 +1,27 @@
+{
+ "kind": "live",
+ "record": {
+  "v": 1,
+  "message": "live",
+  "boot": 42,
+  "time": 1800033660,
+  "time_uncertain": false,
+  "uptime_s": 1092660,
+  "mode": "event",
+  "battery_v": 13020,
+  "battery_a": -4120,
+  "soc_pct": 873,
+  "battery_temp_c": 18,
+  "orion_in_v": 2,
+  "orion_out_a": 0,
+  "pv_w": 412,
+  "solar_a": 3110,
+  "ac_on": true,
+  "inverter_cmd": true,
+  "load_a": 7230,
+  "runtime_15_min": 1240,
+  "alarms": {},
+  "not_valid": {}
+ },
+ "text": "{\"v\":1,\"message\":\"live\",\"boot\":42,\"time\":\"2027-01-15T17:21:00Z\",\"time_uncertain\":false,\"uptime_s\":1092660,\"mode\":\"event\",\"battery_v\":13.020,\"battery_a\":-41.20,\"soc_pct\":87.3,\"battery_temp_c\":18,\"orion_in_v\":0.02,\"orion_out_a\":0.00,\"pv_w\":412,\"solar_a\":31.10,\"ac_on\":true,\"inverter_cmd\":true,\"load_a\":72.30,\"runtime_15_min\":1240,\"alarms\":{},\"not_valid\":{}}"
+}

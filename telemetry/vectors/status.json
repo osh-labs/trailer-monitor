@@ -1,0 +1,100 @@
+{
+ "kind": "status",
+ "record": {
+  "v": 1,
+  "message": "status",
+  "boot": 42,
+  "time": 1800033660,
+  "time_uncertain": false,
+  "uptime_s": 1092660,
+  "reason": "interval",
+  "mode": "event",
+  "shunt": {
+   "state": "online",
+   "age_s": 0,
+   "battery_v": 13020,
+   "battery_a": -4120,
+   "battery_w": -536,
+   "soc_pct": 873,
+   "consumed_ah": -635,
+   "time_to_go_min": 1012,
+   "battery_temp_c": 18,
+   "shunt_alarm_bits": 0,
+   "since_full_charge_min": 4310,
+   "shunt_discharged_wh": 412360,
+   "shunt_charged_wh": 436100
+  },
+  "orion": {
+   "state": "online",
+   "age_s": 0,
+   "orion_in_v": 2,
+   "orion_in_a": 0,
+   "orion_in_w": 0,
+   "orion_out_v": 13020,
+   "orion_out_a": 0,
+   "orion_state": 0,
+   "orion_off_bits": 1,
+   "orion_error": 0,
+   "orion_temp_c": null
+  },
+  "solar": {
+   "state": "online",
+   "age_s": 2,
+   "pv_v": 381,
+   "pv_a": 1100,
+   "pv_w": 412,
+   "solar_a": 3110,
+   "solar_state": 2,
+   "solar_fault_bits": 0,
+   "solar_temp_c": 31,
+   "solar_battery_temp_c": null,
+   "solar_today_wh": 1460
+  },
+  "plc": {
+   "plc_v": 1299,
+   "enclosure_temp_c": 290,
+   "wifi_dbm": -67,
+   "free_kb": 142
+  },
+  "inputs": {
+   "ac_on": true,
+   "inverter_cmd": true
+  },
+  "derived": {
+   "load_a": 7230,
+   "runtime_15_min": 1240,
+   "runtime_60_min": 1410,
+   "time_to_full_min": -1,
+   "ac_source": "inverter"
+  },
+  "totals": {
+   "solar_wh": 1234567,
+   "orion_wh": 2345678,
+   "load_wh": 3456789,
+   "reset_count": 1
+  },
+  "alarms": {
+   "battery_low": {
+    "level": "warning",
+    "active_s": 5400
+   }
+  },
+  "not_valid": {
+   "orion_temp_c": {
+    "state": "never"
+   },
+   "solar_battery_temp_c": {
+    "state": "never"
+   }
+  },
+  "system": {
+   "firmware": "0.3.0",
+   "reset_reason": "power_on",
+   "counter_id": 1511506898,
+   "backfill_waiting": 0,
+   "backfill_lost": 0,
+   "live_s_left": 0
+  }
+ },
+ "text": "{\"v\":1,\"message\":\"status\",\"boot\":42,\"time\":\"2027-01-15T17:21:00Z\",\"time_uncertain\":false,\"uptime_s\":1092660,\"reason\":\"interval\",\"mode\":\"event\",\"shunt\":{\"state\":\"online\",\"age_s\":0,\"battery_v\":13.020,\"battery_a\":-41.20,\"battery_w\":-536,\"soc_pct\":87.3,\"consumed_ah\":-63.5,\"time_to_go_min\":1012,\"battery_temp_c\":18,\"shunt_alarm_bits\":0,\"since_full_charge_min\":4310,\"shunt_discharged_wh\":412360,\"shunt_charged_wh\":436100},\"orion\":{\"state\":\"online\",\"age_s\":0,\"orion_in_v\":0.02,\"orion_in_a\":0.0,\"orion_in_w\":0,\"orion_out_v\":13.020,\"orion_out_a\":0.00,\"orion_state\":0,\"orion_off_bits\":1,\"orion_error\":0,\"orion_temp_c\":null},\"solar\":{\"state\":\"online\",\"age_s\":2,\"pv_v\":38.1,\"pv_a\":11.00,\"pv_w\":412,\"solar_a\":31.10,\"solar_state\":2,\"solar_fault_bits\":0,\"solar_temp_c\":31,\"solar_battery_temp_c\":null,\"solar_today_wh\":1460},\"plc\":{\"plc_v\":12.99,\"enclosure_temp_c\":29.0,\"wifi_dbm\":-67,\"free_kb\":142},\"inputs\":{\"ac_on\":true,\"inverter_cmd\":true},\"derived\":{\"load_a\":72.30,\"runtime_15_min\":1240,\"runtime_60_min\":1410,\"time_to_full_min\":-1,\"ac_source\":\"inverter\"},\"totals\":{\"solar_wh\":1234567,\"orion_wh\":2345678,\"load_wh\":3456789,\"reset_count\":1},\"alarms\":{\"battery_low\":{\"level\":\"warning\",\"active_s\":5400}},\"not_valid\":{\"orion_temp_c\":{\"state\":\"never\"},\"solar_battery_temp_c\":{\"state\":\"never\"}},\"system\":{\"firmware\":\"0.3.0\",\"reset_reason\":\"power_on\",\"counter_id\":1511506898,\"backfill_waiting\":0,\"backfill_lost\":0,\"live_s_left\":0}}"
+}
