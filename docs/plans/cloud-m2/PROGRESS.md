@@ -23,7 +23,7 @@ Wait for S4 and S11 and the reviews of S5, S6, S15. When S4 merges: dispatch S7,
 | S8 | Read side | 3 | opus | R1 | todo | | | | | Contract: test_cloud_api_read |
 | S9 | Requests to the trailer | 3 | opus | R2 | todo | | | | | Contract: test_cloud_api_write |
 | S10 | Alerts | 4 | opus | R2 | todo | | | | | |
-| S11 | Event reports and energy | 4 | opus | R1 | dispatched | | | | | Contract: test_cloud_api_reports |
+| S11 | Event reports and energy | 4 | opus | R1 | merged | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 running (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
 | S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | todo | | | | | Contract: test_cloud_static |
 | S13 | Service and command line | 5 | opus | R2 | todo | | | | | Contract: test_cloud_service |
 | S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | todo | | | | | |
