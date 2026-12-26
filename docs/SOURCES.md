@@ -26,8 +26,8 @@ Retrieved 2026-12-25.
 
 - [AWS Lightsail pricing](https://aws.amazon.com/lightsail/pricing): instance plan
 - [Cloudflare plans](https://www.cloudflare.com/plans/sase-zero-trust.md) and [one-time PIN](https://developers.cloudflare.com/cloudflare-one/identity/one-time-pin/)
-- [Pushover receipts](https://pushover.net/api/receipts): repeat and acknowledgement
-- [Twilio toll-free registration change](https://www.twilio.com/en-us/changelog/business-registration-numbers-required-for-toll-free-messaging-p): sender registration requirement
+- [Pushover API](https://pushover.net/api), [receipts](https://pushover.net/api/receipts), and [pricing](https://pushover.net/pricing): emergency priority, retry limits, acknowledgement, quota, license. Retrieved 2026-12-25
+- [Twilio toll-free registration change](https://www.twilio.com/en-us/changelog/business-registration-numbers-required-for-toll-free-messaging-p), [AT&T email-to-text shutdown](https://www.att.com/support/article/wireless/KM1061254/), [Verizon email-to-text shutdown](https://www.verizon.com/support/vtext-vzwpix-shutdown/): why text alerts were dropped. Retrieved 2026-12-25
 
 ## Blues Notecard and Notehub
 

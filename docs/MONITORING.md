@@ -153,17 +153,23 @@ The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on th
 - Requires a domain managed in Cloudflare. The tunnel program also uses some of the server's 512 MB; measure it in step M2.
 - The list of approved addresses stays in Cloudflare, not in this repository.
 
-### Alert delivery (decided: push and text)
+### Alert delivery (decided 2026-12-26: Pushover only, no text)
 
-| Level | Push | Text |
-|---|---|---|
-| Critical | Yes, repeating until acknowledged | Yes |
-| Warning, including trailer offline | Yes | Only if not acknowledged in 30 min (accepted 2026-12-25 as a starting value) |
-| Information | Dashboard only | No |
+| Level | Delivery |
+|---|---|
+| Critical | Pushover emergency priority: repeats on the phone until acknowledged |
+| Warning, including trailer offline | Normal push. If not acknowledged in 30 min, sent again at emergency priority [P] |
+| Information | Dashboard only |
 
-- Push: Pushover (decided 2026-12-25). Its emergency level repeats until acknowledged. Check price and limits before step M2 goes live.
-- Text: no account exists yet. US carriers require sender registration, either a verified toll-free number or 10DLC. Start this early; approval may take time and can require business details. Push alerts launch first; text is added when registration is approved (decided 2026-12-25).
-- Both channels run from the server. The external uptime check must notify by its own route.
+- Pushover costs $4.99 once per person per platform. The free quota is 10,000 messages per month per account. Pushover for Teams is not needed.
+- One emergency message repeats at most 50 times and for at most 3 hours. For an alarm that lasts longer, the server sends a new message.
+- The server learns of an acknowledgement by polling the Pushover receipt, no faster than once every 5 s. It does not use Pushover's callback, which would need a public path that bypasses the Cloudflare login.
+- When an alarm clears by itself, the server cancels the repeats.
+- An acknowledgement on the phone or on the dashboard counts for both.
+- Each phone needs a one-time setup so alerts sound in silent mode: Critical Alerts in the Pushover app on iOS; a Do Not Disturb exception and no battery optimization on Android.
+- Text messages were considered and dropped. US carriers block application texts from an unregistered sender, and registration needs a public business page with a privacy policy, documented consent, and a provider account. That is not worth it for one recipient. Carrier email-to-text gateways are closed or closing. A Blues Notecard does not avoid this: Notehub sends texts only through the owner's own Twilio account [V].
+- Pushover is then the only alert channel, and it gives no delivery guarantee. The dashboard shows every unacknowledged alarm. The external uptime check must notify by its own route.
+- The alert sender runs on the server.
 
 ## 9. Local interface
 

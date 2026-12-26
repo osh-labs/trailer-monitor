@@ -1,6 +1,6 @@
 # Product Requirements
 
-Status: draft 4, 2026-12-25. All owner decisions are recorded (section 1) and the design documents match. Nothing here is built.
+Status: draft 5, 2026-12-26. All owner decisions are recorded (section 1) and the design documents match. Nothing here is built.
 
 This document states what the product must do and how each release is accepted. It does not repeat the designs. Each requirement names the document that holds the detail.
 
@@ -20,8 +20,8 @@ If this document and a design document disagree, that is an error to report, not
 |---|---|---|
 | Q1 | Release split | Release 1 is monitoring plus the charger relay. Remote control is release 2. Automation is release 3 |
 | Q2 | Charger relay | Installed with the StamPLC in release 1. Switched by three local rules: hold the storage reserve; supply off while a vehicle feeds the Orion; supply off while the inverter is commanded on. Remote charger on and off is release 2 |
-| Q3 | Push provider | Pushover. Check price and limits before M2 goes live |
-| Q4 | Text alerts | Push first. Text is added when sender registration is approved. The owner starts the registration now |
+| Q3 | Push provider | Pushover. It is the only alert channel |
+| Q4 | Text alerts | Dropped on 2026-12-26. Sender registration is not worth the cost and effort for one recipient |
 | Q5 | Dashboard access | Owner only at launch. View and control roles are still built |
 | Q6 | Proposed values | All accepted as starting values, to be tuned from recorded data |
 | Q7 | Pack-offline alarm | None in release 1. Levels are set after the 30-day run |
@@ -31,7 +31,7 @@ If this document and a design document disagree, that is an error to report, not
 | Q11 | Trailer link security | MQTT over TLS, certificates on both sides, device credential entered at the device |
 | Q12 | Release 1 relay channel | R2 (coil off = supply permitted) and one external supply relay. R1, R3, and R4 follow in release 2 |
 
-Open actions for the owner: start text sender registration; do the trailer survey ([DECISIONS.md](DECISIONS.md), section 3); give the go-ahead for M1.
+Open actions for the owner: buy the Pushover license; do the trailer survey ([DECISIONS.md](DECISIONS.md), section 3); give the go-ahead for M1.
 
 ## 2. Product
 
@@ -116,7 +116,7 @@ These come from the fixed constraints. They are not open for change in this docu
 | ALM-2 | Alarms and starting levels are those in the alarm table: battery low, battery critical, low voltage, runtime short, battery cold, battery hot, enclosure hot, device lost, device fault, no solar, SOC not synchronized, shore lost, reserve low. Each has a delay and a separate clear level | D, as starting values | TELEMETRY_PLAN 8 |
 | ALM-3 | Levels can be changed from the dashboard. The controller rejects a value outside its accepted range | D; ranges P | TELEMETRY_PLAN 8 |
 | ALM-4 | The cloud raises "trailer offline" after 15 minutes with no message (20 minutes in storage mode) | D | MONITORING 7 |
-| ALM-5 | Critical: push that repeats until acknowledged, plus text. Warning: push; text if not acknowledged in 30 minutes. Information: dashboard only | D | MONITORING 8 |
+| ALM-5 | Alerts go through Pushover only. Critical: repeats until acknowledged. Warning: one push, sent again as a repeating alert if not acknowledged in 30 minutes. Information: dashboard only. An alarm that clears stops its repeats | D; warning repeat P | MONITORING 8 |
 | ALM-6 | Records sent late after an outage update history. They never cause a notification | D | TELEMETRY_PLAN 6 |
 | ALM-7 | The controller sends a final status at 10% SOC, because the modem runs from the same bank | D | MONITORING 7 |
 | ALM-8 | A check outside the server watches the server and notifies by its own route | D | MONITORING 10 |
@@ -210,7 +210,7 @@ A release is accepted when every line passes.
 | 1, installed | 30 days in service |
 | 1, installed | A deliberate LTE outage: the offline alert arrives, the history has no gap after the link returns, and no alert is sent for an old condition |
 | 1, installed | Shore and vehicle charging stay within current and temperature limits |
-| 1, installed | A test alarm reaches the phone by push (and by text, once registration is approved) |
+| 1, installed | A test critical alarm sounds on a phone in silent mode and repeats until acknowledged. The dashboard shows the acknowledgement |
 | 1, installed | With LTE off, the screen and the local page still show status |
 | 1, installed | With the controller unpowered, shore charging works through the relay as it does now |
 | 1, installed | In storage mode, the bank completes one cycle: charging stops at the target and restarts 5 points lower |
@@ -229,7 +229,7 @@ Software steps M1 to M4 need no Victron hardware and no trailer access.
 |---|---|---|
 | Survey | Trailer facts in DECISIONS 3 | Owner's time at the trailer |
 | M1 | Message format and trailer simulator. Planned: 14 slices in [plans/telemetry-m1/PLAN.md](plans/telemetry-m1/PLAN.md) | Owner's go-ahead |
-| M2 | Cloud: broker, storage, dashboard, offline alert, with simulated data | M1; Pushover price check before it goes live |
+| M2 | Cloud: broker, storage, dashboard, offline alert, with simulated data | M1; Pushover license before it goes live |
 | M3 | Firmware: snapshot, calculations, alarms, screen, with simulated devices | M1 |
 | M4 | Firmware link and outage buffer | M2, M3 |
 | M5 | SmartShunt and Orion on the bench | Hardware; a tagged release of the VE.Direct library with SmartShunt and Orion XS support. That work is on an unmerged branch and is not yet tested on hardware |
@@ -248,7 +248,7 @@ The full list is in [VISION.md](VISION.md), section 7. The ones most likely to c
 | The inverter has a power button that bypasses its remote circuit, or its response to shore power while running is unsafe | CTL-2 and the interlock design change |
 | The SRNE model does not follow the Modbus document on file | MON-1 for solar is delayed; the rest of release 1 is not |
 | The VE.Direct library fails on real hardware | M5 is delayed |
-| Text sender registration is slow or refused | Release 1 ships with push only |
+| Pushover is the only alert channel and gives no delivery guarantee | The dashboard shows unacknowledged alarms. A second channel can be added later without a change on the trailer |
 | Owner of firmware and cloud is one person | Keep the design small. A Victron Cerbo GX remains the fallback for basic monitoring (VISION 8) |
 
 ## 9. Small errors found in the documents
