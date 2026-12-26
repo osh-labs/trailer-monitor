@@ -7,7 +7,7 @@ Current wave: 6 of 6   Max parallel: 3
 
 ## Next step
 
-INT-1: D-15, Integration notes checks, browser check. Then INT-2: full suite.
+INT-2: full suite.
 
 ## Slices
 
@@ -69,7 +69,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 - D-14 (S13 review): `replay` into a database with real pending alarms marks them `not_configured` (final); use a separate database. Also `service.run` has no test for SIGTERM or `--clock data`; `Ingest._live` is not rolled back if `observe` fails (display only)
 
-- D-15 (S16 review, apply at final integration): docs/DEPLOY.md section 6 should say to delete the account-level file that `cloudflared tunnel login` leaves on the server, after setup [verify against Cloudflare docs]
+- D-15 (S16 review): applied by INT-1; the note that a running tunnel works without the removed file is marked [V]
 
 - D-16 (S12 review): applied, c47839f (tests 9/9 on 3.13 and 3.9)
 
@@ -78,6 +78,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 ## Flaky
 
 ## Integrator log
+
+- INT-1: resolved, merged 263dae4 (47 targeted tests on 3.13 and 3.9). Integration notes all met except Final (not yet run). `serve --clock data` memory about 38 MB (web only). Six views load at 360 px and 1,280 px with no console error or horizontal scroll; forms and buttons not clicked. Added favicon, fixed word breaking. `requirements.txt` pins ranges, not exact versions
 
 ## Decisions
 
