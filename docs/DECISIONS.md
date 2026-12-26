@@ -32,6 +32,18 @@ Single place for what is settled, open, and deferred. The fixed constraints on t
 | Storage | Shore connected, solar disconnected, as an emergency reserve |
 | Storage target | 80% in summer, 90% in winter |
 | Discharging in storage | Use the base load (modem) only, by holding charging off |
+| Cloud stack (M2) | Python 3.9+, one process. Standard library for the web server (WSGI), SQLite, and HTTP calls; `paho-mqtt` for MQTT (2026-12-26, M2) |
+| Cloud packages | The only new package is `PyJWT[crypto]>=2.8,<3`, for the Cloudflare login check (2026-12-26, M2) |
+| Dashboard build | Static HTML, CSS, and JavaScript modules. No build step, no Node toolchain, no third-party JavaScript. Charts drawn by a small canvas module in this repository (2026-12-26, M2) |
+| Broker login | One TLS listener. The device and the cloud service each present a certificate; the common name is the MQTT user. Topic permissions listed one by one (2026-12-26, M2) |
+| Dashboard roles | Cloudflare decides who may log in. A list of control addresses in the server's environment gives the control role; other users have the view role. Mode, thresholds, event reports, and acknowledgement need control; live view needs view (2026-12-26, M2) |
+| Pushover timing | Emergency: repeat every 60 s, expire after 3,000 s; send again if unacknowledged and still active. Receipt polled every 30 s. One quiet "cleared" message for an alerted alarm. At most 30 messages per hour (2026-12-26, M2) |
+| Server uptime check | The service calls a heartbeat address every 5 min while healthy. The owner chooses the external service, which emails when calls stop (2026-12-26, M2) |
+| Backup | Nightly SQLite online backup, compressed, 7 local copies, then an upload command set on the server. The owner chooses the destination (2026-12-26, M2) |
+| Energy per day and per event | Differences of the device's lifetime totals, interpolated between the two nearest `status` messages; marked "estimated" across an outage (2026-12-26, M2) |
+| History kept | All minute records and events, no thinning. Rejected messages: count, reason, and size only, newest 1,000 (2026-12-26, M2) |
+| Where M2 stops | Everything proven on a PC with simulated data, plus deployment files and a runbook ([DEPLOY.md](DEPLOY.md)). The owner deploys and runs the go-live checks (2026-12-26, M2) |
+| CLAUDE.md project commands | Cloud lines added before the M2 build (2026-12-26, M2) |
 
 ## 2. Open decisions
 

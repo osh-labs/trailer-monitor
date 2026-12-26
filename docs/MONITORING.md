@@ -162,13 +162,15 @@ The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on th
 | Information | Dashboard only |
 
 - Pushover costs $4.99 once per person per platform. The free quota is 10,000 messages per month per account. Pushover for Teams is not needed.
-- One emergency message repeats at most 50 times and for at most 3 hours. For an alarm that lasts longer, the server sends a new message.
-- The server learns of an acknowledgement by polling the Pushover receipt, no faster than once every 5 s. It does not use Pushover's callback, which would need a public path that bypasses the Cloudflare login.
-- When an alarm clears by itself, the server cancels the repeats.
+- An emergency message repeats every 60 s and expires after 3,000 s (50 repeats, the Pushover limit) (decided 2026-12-26). If it expires with no acknowledgement and the alarm is still active, the server sends a new one.
+- The server learns of an acknowledgement by polling the Pushover receipt, every 30 s (decided 2026-12-26; Pushover allows no faster than once every 5 s). It does not use Pushover's callback, which would need a public path that bypasses the Cloudflare login.
+- When an alarm clears by itself, the server cancels the repeats. For an alarm that was alerted, it sends one quiet "cleared" message.
+- The server sends at most 30 messages per hour.
 - An acknowledgement on the phone or on the dashboard counts for both.
 - Each phone needs a one-time setup so alerts sound in silent mode: Critical Alerts in the Pushover app on iOS; a Do Not Disturb exception and no battery optimization on Android.
 - Text messages were considered and dropped. US carriers block application texts from an unregistered sender, and registration needs a public business page with a privacy policy, documented consent, and a provider account. That is not worth it for one recipient. Carrier email-to-text gateways are closed or closing. A Blues Notecard does not avoid this: Notehub sends texts only through the owner's own Twilio account [V].
 - Pushover is then the only alert channel, and it gives no delivery guarantee. The dashboard shows every unacknowledged alarm. The external uptime check must notify by its own route.
+- Uptime check (decided 2026-12-26): while healthy, the server calls a heartbeat address every 5 min. An external service, chosen by the owner, notifies by email when the calls stop.
 - The alert sender runs on the server.
 
 ## 9. Local interface
