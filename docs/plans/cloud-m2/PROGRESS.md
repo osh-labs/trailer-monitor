@@ -7,7 +7,7 @@ Current wave: 5 and 6 of 6   Max parallel: 3
 
 ## Next step
 
-Wait for S12 and S16 (resumed). S12 merged: dispatch S14. Then S18 and final integration.
+Wait for S14 and the S12 and S16 reviews. Then S18, then final integration (include the browser check at 360 px and 1,280 px).
 
 ## Slices
 
@@ -24,9 +24,9 @@ Wait for S12 and S16 (resumed). S12 merged: dispatch S14. Then S18 and final int
 | S9 | Requests to the trailer | 3 | opus | R2 | verified | claude/inspiring-curie-7261wx--S9 (local) | 164ffdf | 164ffdf | pass | Contract: test_cloud_api_write. R2 ok. S14: refused thresholds are 422 `bad_thresholds` with `problems` |
 | S10 | Alerts | 4 | opus | R2 | verified | claude/inspiring-curie-7261wx--S10 (local) | 89b100f | 89b100f | pass | R2 ok; silent-alarm defect fixed, 89b100f (resend can lag up to 300 s if receipt reads were already failing). S8/S12: `push_note` "cleared message sent" is not an error |
 | S11 | Event reports and energy | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 ok (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
-| S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | dispatched | | | | | Contract: test_cloud_static |
+| S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | merged | claude/inspiring-curie-7261wx--S12 (local) | a96015e | a96015e | pass | Contract: test_cloud_static. R2 running (raised: 933 lines). Phone width not checked in a browser: check at final integration |
 | S13 | Service and command line | 5 | opus | R2 | verified | claude/inspiring-curie-7261wx--S13 (local) | ebdba3d | ebdba3d | pass | Contract: test_cloud_service. R2 ok; D-1, D-3, D-8, D-9 resolved. `serve --clock data` is web only; `serve` without a broker host starts and shows `broker_down` |
-| S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | todo | | | | | |
+| S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | dispatched | | | | | |
 | S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
 | S16 | Deployment files, broker test, runbook | 6 | opus | R2 | merged | claude/inspiring-curie-7261wx--S16 (local) | 5ca2707 | 5ca2707 | pass | 3.13 and 3.9, broker test ran; R2 running. Added `use_username_as_clientid true` beyond the plan |
 | S17 | End-to-end tests with the simulator | 6 | opus | R1 | verified | claude/inspiring-curie-7261wx--S17 (local) | c6ad345 | c6ad345 | pass | 3.13 and 3.9; R1 ok. By P3 an unacknowledged offline alert also repeats as an emergency after 1,800 s |
