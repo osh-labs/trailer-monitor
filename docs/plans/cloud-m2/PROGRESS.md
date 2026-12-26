@@ -7,7 +7,7 @@ Current wave: complete (6 of 6)   Max parallel: 3
 
 ## Next step
 
-Fix D-6, D-7 (S7 author) and D-11 (S10 author), in progress. Then R2 reviews, PLAN.md rules A2, A4, P9, P10, and the second (last) full-suite run.
+D-11 fixed and reviewed (1e7e933). D-6 and D-7 (a5f6100): R2 blocking, sent back to the S7 author. Then re-review, plan rules, and the second (last) full-suite run.
 
 ## Slices
 
@@ -72,6 +72,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-15 (S16 review): applied by INT-1; the note that a running tunnel works without the removed file is marked [V]
 
 - D-16 (S12 review): applied, c47839f (tests 9/9 on 3.13 and 3.9)
+
+- D-17 (D-11 fix review, known limit): refused sends do not count toward the hourly limit and the 429 wait is in memory, so a crash loop could repeat refused calls; a critical alarm that closes while the quota is exhausted, or a refused cleared message, is never sent
 
 ## Blocked
 
