@@ -1,6 +1,6 @@
 # PLAN: telemetry format and trailer simulator (M1)
 
-Status: revision 7 (aligned with docs/PRD.md on 2026-12-26). The owner answered decisions D1 to D13 on 2026-12-25 and D14 to D17 on 2026-12-26 (DESIGN section 14). Not started: do not dispatch any slice until the owner asks for the build.
+Status: revision 7 (aligned with docs/PRD.md on 2026-12-26). The owner answered decisions D1 to D13 on 2026-12-25 and D14 to D17 on 2026-12-26 (DESIGN section 14). Built: all slices are merged; see PROGRESS.md.
 
 - Design: [docs/TELEMETRY_PLAN.md](../../TELEMETRY_PLAN.md), called DESIGN below. Section numbers refer to it.
 - Integration branch: set by the planner when the owner asks for the build. Base: `main`.

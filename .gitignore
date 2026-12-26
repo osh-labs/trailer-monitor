@@ -17,3 +17,6 @@ __pycache__/
 .claude/checkpoint.txt
 # Simulator output
 out/
+
+# Snapshot written by the checkpoint hook
+.claude/checkpoint.txt

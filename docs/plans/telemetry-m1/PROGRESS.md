@@ -3,11 +3,11 @@
 Plan: docs/plans/telemetry-m1/PLAN.md
 Integration branch: claude/laughing-brahmagupta-aistuz   Base: main
 Updated: 2026-12-26 by orchestrator
-Current wave: 5 of 5   Max parallel: 3
+Current wave: complete (5 of 5)   Max parallel: 3
 
 ## Next step
 
-All slices verified. Final integration running; S10 R2 review running; S9 R2 review running.
+Build complete. Open a PR to main when the owner asks.
 
 ## Slices
 
@@ -33,11 +33,21 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 ## Integration
 
 - [x] All slices merged
-- [ ] Deferred items applied
-- [ ] Full suite run: SHA ______ result ______
+- [x] Deferred items applied
+- [x] Full suite run: SHA 2ee9967 result pass, 238 of 238 (Python 3.13, one run)
 - [ ] PR opened or updated (only when the owner asks)
 
 ## Deferred
+
+Closed: D-1 (fixed in this commit), D-2, D-4, D-7, D-8, D-9 (handled in later slices), D-3 and D-12 (INT-1), D-5 status line (fixed in this commit).
+Left open on purpose:
+- D-5: docs/MONITORING.md keeps "By fault"; all-warning is the M1 rule until real fault codes are verified
+- D-6: `solar_lost` raises at 75 to 80 s, not 60 s
+- D-10: `messages.build` does not enforce `LIMIT`
+- D-11: MQTT is not tested against a real broker
+- D-12: a restart drops events still queued in the old twin
+
+As recorded during the run:
 
 - D-12: mqtt summary prints topics with the device label; `packs_online` accepts 1 to 100; a restart drops events queued in the old twin (left as is); first two and D-3 fixed in 4e65b9d
 
@@ -68,7 +78,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 ## Integrator log
 
-- Final integration dispatched: full suite and plan integration notes
+- INT-2 final integration: resolved, no changes; 238 of 238 pass; every plan integration note passes; largest message over the 14 scenarios is 1,868 bytes
 
 - INT-1 resolved: D-3 and D-12 code defects, merged 4e65b9d, 36 tests pass
 
