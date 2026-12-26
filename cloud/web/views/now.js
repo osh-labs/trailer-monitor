@@ -1,7 +1,7 @@
-// The Now view: the present state of the trailer.
+// The Now view: the present state of the trailer. app.js polls /api/now for all views.
 import { poll } from "../api.js";
 
-const NOW_EVERY_MS = 5000;
+const LIVE_CHECK_MS = 5000;
 const LIVE_EVERY_MS = 240000;
 const LIVE_RETRY_MS = 30000;
 const LIVE_OLD_S = 15;
@@ -28,29 +28,25 @@ const FIELDS = {
 let session = null;
 
 export function mount(element, context) {
-  const mine = { element, context, answer: null, receivedMs: 0, failure: null, liveMs: 0 };
-  mine.stop = poll(() => update(mine), NOW_EVERY_MS);
-  session = mine;
+  const mine = { context, liveMs: 0 };
+  element.replaceChildren("Loading");
+  const stopWatch = context.watchNow((now) => {
+    if (now.answer) {
+      element.replaceChildren(...content(context.format, now));
+    }
+  });
+  const stopPoll = poll(() => askLive(mine), LIVE_CHECK_MS);
+  session = {
+    stop() {
+      stopWatch();
+      stopPoll();
+    },
+  };
 }
 
 export function unmount() {
   session?.stop();
   session = null;
-}
-
-async function update(mine) {
-  if (mine.answer) {
-    render(mine); // after a pause, the old values must not look new
-  }
-  askLive(mine);
-  try {
-    mine.answer = await mine.context.api.get("/api/now");
-    mine.receivedMs = Date.now();
-    mine.failure = null;
-  } catch (error) {
-    mine.failure = mine.context.api.describe(error);
-  }
-  render(mine);
 }
 
 // Ask the trailer for live messages. Without them the page shows the last status.
@@ -66,23 +62,9 @@ async function askLive(mine) {
   }
 }
 
-function render(mine) {
-  const { element: make } = mine.context.format;
-  const parts = [];
-  if (mine.failure) {
-    parts.push(make("p", { className: "banner warning" }, mine.failure));
-  }
-  if (mine.answer) {
-    parts.push(...content(mine));
-  }
-  mine.element.replaceChildren(...parts);
-}
-
-function content(mine) {
-  const { format } = mine.context;
+function content(format, { answer, receivedMs }) {
   const make = format.element;
-  const { answer } = mine;
-  const elapsedS = Math.max(0, Math.floor((Date.now() - mine.receivedMs) / 1000));
+  const elapsedS = Math.max(0, Math.floor((Date.now() - receivedMs) / 1000));
   const since = (seconds) => (seconds === null ? null : seconds + elapsedS);
   const statusAgeS = since(answer.status_age_s);
   const linkAgeS = since(answer.link.age_s);
@@ -110,13 +92,7 @@ function content(mine) {
   } else if (statusAgeS !== null) {
     source = `values from the status, ${format.age(statusAgeS)} old`;
   }
-  const parts = [];
-  if (answer.link.offline) {
-    parts.push(make("p", { className: "banner critical" }, linkAgeS === null
-      ? "Trailer offline. No message has arrived."
-      : `Trailer offline. Last message ${format.age(linkAgeS)} ago.`));
-  }
-  parts.push(
+  return [
     make("h2", {}, "Open alarms"),
     alarmList(format, answer.alarms, answer.now_s + elapsedS),
     make("h2", {}, "Battery"),
@@ -143,8 +119,8 @@ function content(mine) {
       tile("Last message", {
         text: linkAgeS === null ? "never" : `${format.age(linkAgeS)} ago`,
         note: source,
-      })));
-  return parts;
+      })),
+  ];
 }
 
 // The text of one value, and a note. `text` turns a valid value into words.
@@ -175,7 +151,11 @@ function read({ format, live, status, statusAgeS, old }, name, text) {
       note: statusAgeS === null ? `last ${shown}` : `last ${shown}, ${format.age(statusAgeS)} ago`,
     };
   }
-  return { text: shown };
+  // Beside live values, a value that only a status holds shows its age.
+  return {
+    text: shown,
+    note: live && !isLive ? `from the status, ${format.age(statusAgeS)} old` : null,
+  };
 }
 
 // A state of charge that is not valid is always "unknown". Its state goes to the note.
