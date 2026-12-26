@@ -117,14 +117,43 @@ class LiveEventTest(Case):  # A1, A2, A8
 
     def test_clear_is_never_before_raise(self):
         self.raised(T, now_s=T + 100, head={"time": None})
-        self.cleared(T + 50, 50, now_s=T + 101)
+        self.cleared(T + 50, 50, now_s=T + 101, head={"time_uncertain": True})
         self.check({"raised_s": T + 100, "cleared_s": T + 100})
 
     def test_clear_of_nothing(self):
-        self.cleared(T, 60)
         self.raised(T, "low_voltage", "critical", value=11900, threshold=12000)
-        self.cleared(T, 60)
-        self.check({"name": "low_voltage", "cleared_s": None})
+        clear = self.cleared(T, 60)
+        expected = ({"name": "low_voltage", "cleared_s": None},
+                    {"name": "battery_low", "raised_s": T - 60, "cleared_s": T, "history": 1,
+                     "opened_by": "backfill", "cleared_by": "backfill", "push_state": "none"})
+        self.check(*expected)
+        self.send(clear, T + 1)  # a duplicate
+        self.cleared(T, 60)  # the same alarm in another event
+        self.check(*expected)
+
+    def test_clear_of_nothing_without_a_place_in_time(self):
+        self.cleared(T, 60, head={"time": None})
+        self.check()
+
+    def test_clear_after_a_clear_by_status_changes_nothing(self):
+        for active_s in (50, 500):
+            with self.subTest(active_s=active_s):
+                self.setUp()
+                self.raised(T)
+                self.status(T + 600)
+                self.cleared(T + 550, active_s, now_s=T + 601)
+                self.check({"cleared_s": T + 600, "cleared_by": "status", "history": 0})
+
+    def test_queued_events_after_the_status_that_opened(self):
+        self.status(T + 45, {"battery_low": ("warning", 5)})
+        self.raised(T, now_s=T + 46)
+        self.cleared(T + 20, 20, now_s=T + 46)
+        self.raised(T + 40, now_s=T + 46)
+        self.check({"raised_s": T + 40, "opened_by": "status", "cleared_s": None,
+                    "push_state": "pending", "history": 0},
+                   {"raised_s": T, "cleared_s": T + 20, "push_state": "none", "history": 1})
+        self.cleared(T + 40, 0, now_s=T + 47)  # raised and cleared in the same second
+        self.assertEqual(self.rows()[0]["cleared_s"], T + 40)
 
     def test_duplicate_does_nothing(self):  # A8
         first = self.raised(T)

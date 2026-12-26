@@ -71,11 +71,13 @@ class Book:
                 self._raised_before(record)
         elif name == "alarm_cleared":
             instance = self._open(record["alarm"]) if fact.live else None
-            # A late clear may be older than the open instance. Then it is history.
-            if instance is not None and (current or instance["raised_s"] <= record["time"]):
+            # A queued clear may be older than the open instance, which a status opened.
+            # Then it is history. Without a certain time this cannot be known.
+            if instance is not None and (record["time"] is None or record["time_uncertain"]
+                                         or instance["raised_s"] <= record["time"]):
                 self._close(instance, _time(record, now_s), "event")
-            elif not current:
-                self._cleared_before(record)
+            else:
+                self._cleared_before(record, correct=not current)
 
     def _raised(self, record, now_s):  # A1
         if self._open(record["alarm"]) is None:
@@ -94,7 +96,8 @@ class Book:
                 "WHERE id = ?", (time_s, record["value"], record.get("threshold"),
                                  record.get("fault_code"), instance["id"]))
 
-    def _cleared_before(self, record):  # A4
+    def _cleared_before(self, record, correct):  # A4, and A2 if nothing was closed
+        """Add a clear to the history. `correct` allows a change of a clear by status."""
         name, time_s = record["alarm"], self._stored_time(record)
         if time_s is None:
             return  # the clock was never set in that boot: no place in the history
@@ -105,8 +108,9 @@ class Book:
             "AND cleared_s >= ? ORDER BY raised_s DESC, id DESC LIMIT 1",
             (self._label, name, time_s, time_s)).fetchone()
         if closed is not None:
-            self._conn.execute("UPDATE alarm SET cleared_s = ?, cleared_by = 'backfill' "
-                               "WHERE id = ?", (time_s, closed["id"]))
+            if correct:
+                self._conn.execute("UPDATE alarm SET cleared_s = ?, cleared_by = 'backfill' "
+                                   "WHERE id = ?", (time_s, closed["id"]))
         elif self._conn.execute(
                 "SELECT 1 " + where + "AND raised_s BETWEEN ? AND ? LIMIT 1",
                 (self._label, name, raised_s - SAME_RAISE_S, raised_s + SAME_RAISE_S)
