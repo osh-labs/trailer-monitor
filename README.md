@@ -2,7 +2,7 @@
 
 Monitoring and control for the SEM trailer battery and power system.
 
-Status: planning. No project code yet.
+Status: M1 (telemetry format and trailer simulator) is built. No firmware or cloud code yet.
 
 | Document | Contents |
 |---|---|

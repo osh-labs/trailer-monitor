@@ -7,7 +7,7 @@ Current wave: complete (5 of 5)   Max parallel: 3
 
 ## Next step
 
-Build complete. Open a PR to main when the owner asks.
+Build complete. PR to main opened at the owner's request; merge is the owner's call.
 
 ## Slices
 
@@ -35,7 +35,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - [x] All slices merged
 - [x] Deferred items applied
 - [x] Full suite run: SHA 2ee9967 result pass, 238 of 238 (Python 3.13, one run)
-- [ ] PR opened or updated (only when the owner asks)
+- [x] PR opened or updated (only when the owner asks)
 
 ## Deferred
 
