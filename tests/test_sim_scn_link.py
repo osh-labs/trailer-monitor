@@ -185,15 +185,15 @@ class Restart(Case):
 
     def test_totals_do_not_decrease(self):
         at = self.got.at("restart")
-        for kind in ("minute", "status"):
-            totals = [(t, r["totals"]) for t, r in self.got.of(kind)]
-            for name in ("solar_wh", "orion_wh", "load_wh"):
-                values = [v[name] for _, v in totals]
-                self.assertEqual(values, sorted(values), (kind, name))
-                # They count before the restart and go on after it.
-                old = [v[name] for t, v in totals if t < at]
-                self.assertGreater(old[-1], 0, (kind, name))
-                self.assertGreater(values[-1], old[-1], (kind, name))
+        # Only status has the totals.
+        totals = [(t, r["totals"]) for t, r in self.got.of("status")]
+        for name in ("solar_wh", "orion_wh", "load_wh"):
+            values = [v[name] for _, v in totals]
+            self.assertEqual(values, sorted(values), name)
+            # They count before the restart and go on after it.
+            old = [v[name] for t, v in totals if t < at]
+            self.assertGreater(old[-1], 0, name)
+            self.assertGreater(values[-1], old[-1], name)
 
     def test_no_device_lost(self):
         self.assertFalse([r for _, r in self.got.events("alarm_raised")
