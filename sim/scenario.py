@@ -105,7 +105,7 @@ ACTIONS = {
     "clock": ({"to": _word("sync", "unset")}, {}),
     "device": ({"device": _word(*DEVICES), "to": _word("lost", "restore")}, {}),
     "shunt_synced": (_ON, {}),
-    "packs_online": ({"count": _int(1, 100)}, {}),
+    "packs_online": ({"count": _int(1, 5)}, {}),
     "live_request": ({}, _REQUEST),
     "thresholds": ({"thresholds": _object}, _REQUEST),
     "duplicate": ({"count": _int(1, 1000)}, {}),

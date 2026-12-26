@@ -63,6 +63,8 @@ def _run(args):
     print("%d messages, %d bytes, largest %d bytes" % (
         summary.frames, summary.bytes, summary.max_bytes), file=sys.stderr)
     for topic, count in sorted(summary.topics.items()):
+        if args.sink == "mqtt":  # leave out the real device label
+            topic = topic.split("/", 2)[2]
         print("%8d %s" % (count, topic), file=sys.stderr)
 
 

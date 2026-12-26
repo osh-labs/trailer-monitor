@@ -132,9 +132,9 @@ def load(path=None):
         raw = json.load(f, object_pairs_hook=_unique, parse_float=_no_float)
     try:
         reg = _build(raw)
+        problems = check(reg)
     except (AttributeError, KeyError, TypeError) as e:
         raise ValueError("registry structure: %r" % (e,)) from e
-    problems = check(reg)
     if problems:
         raise ValueError("registry: " + "; ".join(problems))
     return reg
