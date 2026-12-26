@@ -21,7 +21,7 @@ Wait for S7, S8, S9 and the S4 review. S7 merged: dispatch S10. S8 and S9 merged
 | S6 | Web core | 2 | opus | R2 | verified | claude/inspiring-curie-7261wx--S6 (local) | 5a167a7 | 5a167a7 | pass | Contract: test_cloud_web. R2 ok. S17: exercise `serve` over a loopback socket is not covered yet. S13: `web.serve` returns a bound server; call `serve_forever()`. S8/S9: `<id>` arrives as int. S12: every POST sends a JSON object |
 | S7 | Alarm book | 3 | opus | R2 | dispatched | | | | | Contract: test_cloud_alarmbook |
 | S8 | Read side | 3 | opus | R1 | dispatched | | | | | Contract: test_cloud_api_read |
-| S9 | Requests to the trailer | 3 | opus | R2 | dispatched | | | | | Contract: test_cloud_api_write |
+| S9 | Requests to the trailer | 3 | opus | R2 | merged | claude/inspiring-curie-7261wx--S9 (local) | 164ffdf | 164ffdf | pass | Contract: test_cloud_api_write. R2 running. S14: refused thresholds are 422 `bad_thresholds` with `problems` |
 | S10 | Alerts | 4 | opus | R2 | todo | | | | | |
 | S11 | Event reports and energy | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 ok (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
 | S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | todo | | | | | Contract: test_cloud_static |
