@@ -77,6 +77,11 @@ class NowTest(Case):
         self.assertEqual((out["mode"], out["status_age_s"]), ("event", 20))
         self.assertEqual(out["link"], {"last_seen_s": T + 5, "age_s": 15, "offline": False})
 
+    def test_status_age_with_an_uncertain_clock(self):
+        # The device clock is 1 h ahead: by it, the status would be 0 s old.
+        self.send(golden("status", time=T + 3600, time_uncertain=True), now_s=T)
+        self.assertEqual(self.now(T + 1800)["status_age_s"], 1800)
+
     def test_number_that_json_cannot_hold(self):
         text = messages.build("status", golden("status"))
         self.ingest.handle("tm/demo1/status", '{"extra":1e999,' + text[1:], False, T)
@@ -264,6 +269,12 @@ class HealthTest(Case):
         self.assertEqual(out["plc"]["plc_v"], 12.99)
         self.assertEqual(out["system"]["counter_id"], COUNTER)
         self.assertEqual((out["boot"], out["boot_seen_s"]), (42, T))
+
+    def test_ages_with_an_uncertain_clock(self):
+        self.send(golden("status", time=T + 3600, time_uncertain=True), now_s=T)
+        self.send(minute(1, T + 3600, time_uncertain=True), now_s=T + 60)
+        out = self.health(T + 1800)
+        self.assertEqual((out["status_age_s"], out["minute_age_s"]), (1800, 1740))
 
     def test_newest_minute_may_have_no_time(self):
         self.send(minute(1, T))

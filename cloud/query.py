@@ -45,6 +45,7 @@ class BadArgument(ValueError):
 def now(conn, label, now_s, live=None):
     """The state of the trailer. `live` is Ingest.live: a record and its arrival time."""
     device = _device(conn, label)
+    status = _message(device.get("status_text"))
     alarms_open = _open_alarms(conn, label)
     last_seen_s = device.get("last_seen_s")
     if live is not None and now_s - live[1] <= LIVE_MAX_AGE_S:
@@ -56,8 +57,8 @@ def now(conn, label, now_s, live=None):
         "link": {"last_seen_s": last_seen_s, "age_s": _age(now_s, last_seen_s),
                  "offline": any(a["name"] == OFFLINE for a in alarms_open)},
         "mode": device.get("mode"),
-        "status": _message(device.get("status_text")),
-        "status_age_s": _status_age(device, now_s),
+        "status": status,
+        "status_age_s": _status_age(device, status, now_s),
         "live": live,
         "alarms": alarms_open,
         "requests_open": [_request(row) for row in conn.execute(
@@ -144,8 +145,8 @@ def health(conn, label, now_s):
     return {
         "now_s": now_s,
         "minute_time_s": minute["time_s"] if minute else None,
-        "minute_age_s": _age(now_s, _place_s(minute)) if minute else None,
-        "status_age_s": _status_age(device, now_s),
+        "minute_age_s": _minute_age(minute, now_s),
+        "status_age_s": _status_age(device, status, now_s),
         "devices": devices,
         "plc": status.get("plc"),
         "system": status.get("system"),
@@ -288,10 +289,24 @@ def _place_s(row):
     return row["received_s"] if row["time_s"] is None else row["time_s"]
 
 
-def _status_age(device, now_s):
-    """The age by the time in the status: a retained one can arrive long after it."""
+def _status_age(device, status, now_s):
+    """The age by the time in the status: a retained one can arrive long after it.
+
+    By its arrival if the status has no time, or the device is not sure of its clock.
+    """
     time_s = device.get("status_time_s")
-    return _age(now_s, device.get("status_received_s") if time_s is None else time_s)
+    if time_s is None or status["time_uncertain"]:
+        time_s = device.get("status_received_s")
+    return _age(now_s, time_s)
+
+
+def _minute_age(minute, now_s):
+    """As _status_age. A placed time was computed from a certain one."""
+    if minute is None:
+        return None
+    if minute["time_uncertain"] and not minute["placed"]:
+        return _age(now_s, minute["received_s"])
+    return _age(now_s, _place_s(minute))
 
 
 def _message(text):
