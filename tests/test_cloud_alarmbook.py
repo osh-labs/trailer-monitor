@@ -162,6 +162,95 @@ class LiveEventTest(Case):  # A1, A2, A8
         self.check({"cleared_s": T + 10})
 
 
+class EpisodeTest(Case):  # A2, A3: which clear belongs to the open instance
+    LOW = {"battery_low": ("warning", 10)}
+
+    def pending(self, start):
+        """Check for one instance that notifies, open since `start`."""
+        rows = [r for r in self.rows() if r["push_state"] == "pending"]
+        self.assertEqual([(r["raised_s"], r["cleared_s"]) for r in rows], [(start, None)])
+
+    def test_late_events_of_an_earlier_episode(self):
+        for start in (T + 890, T + 500):  # the last raise is current, or late too
+            for backfill in (False, True):
+                for restart in (False, True):
+                    with self.subTest(start=start, backfill=backfill, restart=restart):
+                        self.setUp()
+                        now_s = T + 901
+                        self.status(T + 900, {"battery_low": ("warning", T + 900 - start)})
+                        self.raised(T, now_s=now_s, backfill=backfill)
+                        if restart:  # of the service
+                            self.book = alarmbook.Book(self.conn, "demo1", now_s)
+                        self.cleared(T + 20, 20, now_s=now_s, backfill=backfill)
+                        self.pending(start)
+                        self.raised(start, now_s=now_s, backfill=backfill)
+                        self.status(T + 960, {"battery_low": ("warning", T + 960 - start)})
+                        self.pending(start)
+                        self.check({"value": None}, {"raised_s": T, "cleared_s": T + 20,
+                                                     "history": 1, "push_state": "none"})
+                        self.cleared(T + 970, T + 970 - start)
+                        self.check({"raised_s": start, "cleared_s": T + 970,
+                                    "cleared_by": "event"}, {"history": 1})
+
+    def test_several_earlier_episodes(self):
+        self.status(T + 900, self.LOW)
+        for at in (T, T + 200, T + 400):
+            self.raised(at, now_s=T + 901)
+            self.cleared(at + 20, 20, now_s=T + 901)
+        self.pending(T + 890)
+        self.assertEqual([r["raised_s"] for r in self.rows()[1:]], [T, T + 200, T + 400])
+
+    def test_one_earlier_raise_of_the_same_episode(self):
+        self.status(T + 900, self.LOW, boot=BOOT + 1, uptime_s=20)
+        self.raised(T, now_s=T + 901)
+        self.pending(T)
+        self.cleared(T + 910, 910, head={"boot": BOOT + 1, "uptime_s": 30})
+        self.check({"raised_s": T, "value": 399, "cleared_s": T + 910, "cleared_by": "event"})
+
+    def test_raise_without_time_then_certain_clear(self):
+        for now_s in (T + 202, T + 500):  # current, late
+            with self.subTest(now_s=now_s):
+                self.setUp()
+                self.raised(T, now_s=T + 201, head={"time": None})
+                self.cleared(T + 150, 150, now_s=now_s)
+                self.check({"raised_s": T, "cleared_s": T + 150, "cleared_by": "event",
+                            "history": 0})
+
+    def test_clock_that_ran_ahead_then_certain_clear(self):
+        for by_status in (False, True):
+            for now_s in (T + 60, T + 500):
+                with self.subTest(by_status=by_status, now_s=now_s):
+                    self.setUp()
+                    if by_status:
+                        self.status(T + 9000, self.LOW, now_s=T + 10, uptime_s=UP + 10,
+                                    time_uncertain=True)
+                    else:
+                        self.raised(T, now_s=T, head={"time": T + 9000, "time_uncertain": True})
+                    self.cleared(T + 50, 50, now_s=now_s)
+                    self.check({"raised_s": T, "cleared_s": T + 50, "cleared_by": "event"})
+
+    def test_earlier_clear_with_an_uncertain_clock(self):
+        self.status(T + 45, {"battery_low": ("warning", 5)})
+        self.cleared(T + 20, 20, now_s=T + 46, head={"time": None})
+        self.cleared(T + 20, 20, now_s=T + 46, head={"time": T + 80, "time_uncertain": True})
+        self.pending(T + 40)
+
+    def test_clear_after_the_counter_changed(self):
+        self.status(T)
+        self.raised(T)
+        self.status(T + 10, self.LOW, boot=1, uptime_s=5,
+                    system=dict(STATUS["system"], counter_id=7))
+        self.cleared(T + 20, 20, head={"boot": 1, "uptime_s": 15})
+        self.check({"cleared_s": T + 20})
+
+    def test_starts_are_kept_only_while_open(self):
+        self.raised(T)
+        self.status(T + 5, dict(self.LOW, battery_hot=("critical", 1)))
+        self.cleared(T + 10, 10)
+        self.status(T + 20)
+        self.assertEqual([r[0] for r in self.conn.execute("SELECT name FROM meta")], ["schema"])
+
+
 class BackfillTest(Case):  # A3, A4
     def test_raise_from_backfill_opens_nothing(self):
         self.raised(T - 60, now_s=T, backfill=True)
