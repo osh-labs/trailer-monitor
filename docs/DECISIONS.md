@@ -7,13 +7,25 @@ Single place for what is settled, open, and deferred. The fixed constraints on t
 | Topic | Decision |
 |---|---|
 | Installation | Orion tested on the bench, then installed together with the monitoring hardware, SmartShunt, and Anderson inlet |
+| Charger relay | Installed in the same step as the StamPLC. In phase 2 it is switched by local rules only: storage reserve, vehicle check, inverter check. Remote charger commands stay in phase 3. CONTROL.md, section 9 |
+| Releases | 1: monitoring plus the charger relay with local rules. 2: remote control, interlock, bypass, heater. 3: automation. PRD.md, section 4 |
+| Push provider | Pushover |
+| Text alerts | Dropped (2026-12-26). Registration cost and effort are not justified for one recipient. Pushover is the only alert channel |
+| Dashboard access | Owner only at launch. View and control roles are still built |
+| Starting values | Warning sent again at emergency priority after 30 min without acknowledgement; final status at 10% SOC; arm window 5 min; inverter shutdown at 20% SOC, 10% in emergency mode; storage restart 5 points below target; full charge every 60 days; charge-to-100% request expires after 7 days. All to be tuned from recorded data |
+| Pack-offline alarm | None in release 1. Levels are set from the 30-day run |
+| Remote mode change | Allowed in phase 2, including to and from storage |
+| 60-day full charge | Phase 3. In phase 2, done by hand |
+| Trailer link | MQTT over TLS started by the trailer; private certificate authority, certificates on both sides; unique device credential entered at the device |
+| Phase 2 relay channel | R2 (coil off = supply permitted) and one external supply relay |
+| Survey timing | In parallel with steps M1 to M4 |
 | Battery temperature sensor | Ordered with the SmartShunt (ASS000100000) |
-| Vehicle charging | Keep the 40 A supply off when a vehicle is already connected; accept the reverse case |
+| Vehicle charging | Keep the 40 A supply off when a vehicle is already connected, by firmware from phase 2; accept the reverse case |
 | Inverter start | Local momentary arm required; remote off always allowed |
 | Existing switches | 15 A supply switch and SPST inverter switch stay as local off controls |
 | Division of work | StamPLC does most of the work; telemetry goes to the cloud over WiFi/LTE |
 | Dashboard login | Cloudflare authentication on an existing domain (name not recorded here) |
-| Alerts | Push and text |
+| Alerts | Push only, through Pushover |
 | Local status page | Read-only, in the first release |
 | Alarm levels | MONITORING.md, section 7, as starting points |
 | Battery heater | 120 VAC, shore power only, for charging in cold storage |
@@ -23,13 +35,14 @@ Single place for what is settled, open, and deferred. The fixed constraints on t
 
 ## 2. Open decisions
 
-| Item | Recommendation |
-|---|---|
-| Push provider | Pushover, after checking price and limits |
-| Who besides the owner gets view or control access? | List them in Cloudflare, not here |
-| Text provider and sender registration | New account needed; start early because approval takes time |
+None. The owner answered the items in [PRD.md](PRD.md), section 1, on 2026-12-25.
 
-Items marked [P] in the design files also await confirmation. None blocks steps M1 to M4 in MONITORING.md.
+Still to do, not decisions:
+
+- Buy the Pushover license and set up the phone (MONITORING.md, section 8) before step M2 goes live.
+- Do the trailer survey in section 3 while steps M1 to M4 are built.
+
+Items still marked [P] in the design files are design details. None blocks steps M1 to M4 in MONITORING.md.
 
 ## 3. Trailer survey
 
@@ -70,4 +83,5 @@ Do not commit label photos. They can show serial numbers and location.
 | Power resistor as a discharge load | Hot surface in an unattended trailer |
 | 12 V heater-fan as a discharge load | Adds heat in summer |
 | 12 V dehumidifier as a discharge load | Needs a drain; low power |
+| Text (SMS) alerts | Sender registration is required for all application texts to US numbers; carrier email-to-text gateways are closed or closing |
 | Unattended or automatic inverter start | Could energize outlets or a connected shore cord |

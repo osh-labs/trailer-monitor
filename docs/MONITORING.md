@@ -1,6 +1,6 @@
 # Monitoring Design
 
-Covers roadmap phase 2. The trailer accepts no command that changes power equipment in this phase.
+Covers roadmap phase 2. The trailer accepts no remote command that changes power equipment in this phase. The StamPLC does switch the charger relay by local rules (decided 2026-12-25); see [CONTROL.md](CONTROL.md), section 9.
 
 Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual.
 
@@ -73,7 +73,7 @@ Sample every second locally. Publish one-minute records with average, minimum, a
 
 | Condition | Publish interval [P] |
 |---|---|
-| Normal and event | 60 s |
+| Every mode except storage | 60 s |
 | Storage mode | 5 min |
 | Someone is watching the dashboard | 5 s, stopping 10 min after the last viewer request |
 | Alarm or state change | Immediately |
@@ -116,7 +116,7 @@ The StamPLC evaluates alarms, so the display and buzzer work without internet. E
 
 "Shore lost" applies only in shore and storage modes, because shore is also unplugged on purpose. The 12.0 V level matches the undervoltage warning in the Renogy Core Mini manual. Confirm all limits for the installed model [V].
 
-A final status message is sent at 10% SOC [P], because the modem runs from the same bank.
+A final status message is sent at 10% SOC (accepted 2026-12-25 as a starting value), because the modem runs from the same bank.
 
 ### Changes in storage mode [P]
 
@@ -124,7 +124,7 @@ A final status message is sent at 10% SOC [P], because the modem runs from the s
 |---|---|
 | Shore lost | Pushed after 1 min; this may be the event the reserve exists for |
 | Reserve low | SOC more than 10 points below target; in addition to 40% and 25% |
-| Not charging (phase 3) | Charging requested, but no current after warming |
+| Not charging (phase 3, with the heater) | Charging requested, but no current after warming |
 | Trailer offline | 20 min, based on 5 min reporting |
 | SOC not synchronized | 75 days, to suit a full charge every 60 days |
 | No solar | Off, because solar is disconnected |
@@ -133,14 +133,14 @@ A final status message is sent at 10% SOC [P], because the modem runs from the s
 
 ### Trailer to cloud
 
-| Item | Proposal [P] | Reason |
+| Item | Design (decided 2026-12-25) | Reason |
 |---|---|---|
 | Protocol | MQTT over TLS, started by the trailer | Works behind carrier NAT; ready for later commands |
 | Client | ESP-IDF MQTT client in the Arduino core | Supports acknowledged delivery (QoS 1) and TLS |
 | Trust | Private certificate authority; server and device both present certificates | The broker port is public, so it refuses any client without a certificate |
 | Device login | Unique credential in device storage, entered locally | Nothing secret in this public repository or firmware image |
 | Permissions | Device writes its own topics only | Limits damage if the credential leaks |
-| Inbound messages | Live-view request, alarm thresholds, and operating mode (decided 2026-12-25) | No power control in phase 2. The mode changes reporting and alarms only |
+| Inbound messages | Live-view request, alarm thresholds, and operating mode (decided 2026-12-25) | No remote power command in phase 2. The mode changes reporting, alarms, and which local charger rule applies (CONTROL section 9) |
 
 The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on the device. Payloads carry a schema version so firmware and cloud can be updated separately.
 
@@ -153,17 +153,23 @@ The LTE modem needs no inbound ports. Out-of-range thresholds are rejected on th
 - Requires a domain managed in Cloudflare. The tunnel program also uses some of the server's 512 MB; measure it in step M2.
 - The list of approved addresses stays in Cloudflare, not in this repository.
 
-### Alert delivery (decided: push and text)
+### Alert delivery (decided 2026-12-26: Pushover only, no text)
 
-| Level | Push | Text |
-|---|---|---|
-| Critical | Yes, repeating until acknowledged | Yes |
-| Warning, including trailer offline | Yes | Only if not acknowledged in 30 min [P] |
-| Information | Dashboard only | No |
+| Level | Delivery |
+|---|---|
+| Critical | Pushover emergency priority: repeats on the phone until acknowledged |
+| Warning, including trailer offline | Normal push. If not acknowledged in 30 min, sent again at emergency priority [P] |
+| Information | Dashboard only |
 
-- Push: Pushover is proposed [P]. Its emergency level repeats until acknowledged. Confirm price and limits before choosing.
-- Text: no account exists yet. US carriers require sender registration, either a verified toll-free number or 10DLC. Start this early; approval may take time and can require business details. Push alerts can launch first; text is added when registration is approved.
-- Both channels run from the server. The external uptime check must notify by its own route.
+- Pushover costs $4.99 once per person per platform. The free quota is 10,000 messages per month per account. Pushover for Teams is not needed.
+- One emergency message repeats at most 50 times and for at most 3 hours. For an alarm that lasts longer, the server sends a new message.
+- The server learns of an acknowledgement by polling the Pushover receipt, no faster than once every 5 s. It does not use Pushover's callback, which would need a public path that bypasses the Cloudflare login.
+- When an alarm clears by itself, the server cancels the repeats.
+- An acknowledgement on the phone or on the dashboard counts for both.
+- Each phone needs a one-time setup so alerts sound in silent mode: Critical Alerts in the Pushover app on iOS; a Do Not Disturb exception and no battery optimization on Android.
+- Text messages were considered and dropped. US carriers block application texts from an unregistered sender, and registration needs a public business page with a privacy policy, documented consent, and a provider account. That is not worth it for one recipient. Carrier email-to-text gateways are closed or closing. A Blues Notecard does not avoid this: Notehub sends texts only through the owner's own Twilio account [V].
+- Pushover is then the only alert channel, and it gives no delivery guarantee. The dashboard shows every unacknowledged alarm. The external uptime check must notify by its own route.
+- The alert sender runs on the server.
 
 ## 9. Local interface
 
@@ -207,10 +213,10 @@ Principles:
 |---|---|---|
 | M1 | Telemetry schema and simulated trailer data | Nothing; ready to start |
 | M2 | Cloud: broker, storage, dashboard, offline alert, using simulated data | M1 |
-| M3 | Firmware: snapshot, calculations, alarms, screen, with simulated devices | M1 |
+| M3 | Firmware: snapshot, calculations, alarms, screen, and the local charger rules, with simulated devices | M1 |
 | M4 | Firmware network link and outage buffer | M2, M3 |
 | M5 | SmartShunt and Orion on the bench | VE.Direct library release, hardware |
 | M6 | SRNE reader | SRNE model and port identified |
-| M7 | Trailer installation with SmartShunt, Orion, and Anderson inlet; 30-day run | M4, M5, M6 |
+| M7 | Trailer installation with SmartShunt, Orion, Anderson inlet, and charger relay; 30-day run | M4, M5, M6; relay reset behavior bench-tested; 40 A supply input current known |
 
 M1 to M4 need no Victron hardware or trailer access.

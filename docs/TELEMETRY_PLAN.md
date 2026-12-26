@@ -48,7 +48,7 @@ None of these is resolved here. Each has a proposal that the rest of this plan u
 | C4 | MONITORING section 5 calls for one-minute records and a 5-minute storage interval. The record length in storage is not stated | Decided: in storage, one record covers 300 s. Each record carries its window length |
 | C5 | MONITORING section 1 gives the StamPLC "about 2 weeks" of history. Section 6 keeps one hour in RAM and writes flash "only during outages" | Flash is written only during outages. "2 weeks" was the buffer capacity; with the 96-byte record it is about 11 days in 1.5 MiB, accepted by the owner. MONITORING sections 1 and 6 are updated |
 | C6 | MONITORING section 6 buffers one-minute records. It does not say what happens to alarm and state-change events raised during an outage | Decided: events use the same buffer |
-| C7 | The storage top-up cycle needs the charger relay, which is phase 3. In phase 2 the supply stays on whenever shore is connected, so the 80% or 90% hold cannot happen. The phase 2 "Reserve low" alarm still needs the season target | The simulator scripts the supply switch. The season target is a local setting, reported in the `config` message |
+| C7 | The storage top-up cycle needs the charger relay, which was planned for phase 3 | Resolved after revision 4 (2026-12-25): the relay is installed in phase 2 and switched by local rules (CONTROL section 9). The M1 simulator still scripts the supply switch, because the rules are firmware logic (M3). The season target is a local setting, reported in the `config` message |
 | C8 | MONITORING section 7 says every alarm needs a delay and a clear level. Battery cold, battery hot, and enclosure hot have no delay; several have no clear level | Decided: 60 s delay, and the clear levels in section 8, as starting values |
 | C9 | HARDWARE section 6 says to pin a tagged library release. MONITORING section 2 describes the three field states as existing. They exist only on the unmerged branch in section 2 | No action in M1. M5 depends on a release |
 | C10 | The total-load formula in MONITORING section 4 needs three devices. Its result when one is lost or not installed is not defined | Not installed counts as 0 A. Lost makes the load unavailable |
@@ -235,13 +235,15 @@ The last three rows are requirements on the cloud (M2). They are listed here bec
 
 Phase 3 adds control events with new names. Nothing here changes.
 
+The phase 2 charger relay needs a relay state and a change event with a reason. They are not in the M1 registry. They are added with the charger rules in M3, in the reserved `control` group, as new names under versioning rule 2. No existing message, example, or byte count changes.
+
 ### Mode from the dashboard (decided)
 
-- `in_mode` changes reporting and alarms only. Phase 2 has no power control, so it cannot switch equipment.
+- `in_mode` changes reporting, alarms, and which local charger rule applies (CONTROL section 9). It is not a power command: it cannot turn the supply on against the vehicle or inverter check, and it has no effect on the inverter.
 - The device answers with a `mode_changed` event and a `status`, or with `request_rejected`.
 - `bypass` cannot be set remotely, because it is a physical switch position [P]. The answer is `not_allowed`.
 - The mode is stored on the device and survives a restart. A change at the StamPLC always wins over an older remote request.
-- **Phase 3:** a mode change will then switch the 40 A supply and permit the inverter (VISION section 5). From phase 3, `in_mode` must follow the command rules in CONTROL section 4: control role, audit record, and no path to an inverter start without the local arm.
+- **Phase 3:** a mode change will then also permit the inverter (VISION section 5). From phase 3, `in_mode` must follow the command rules in CONTROL section 4: control role, audit record, and no path to an inverter start without the local arm.
 
 ## 8. Fields and alarms
 
@@ -643,7 +645,7 @@ A scenario is a JSON timeline of actions: set mode locally, request a mode remot
 | `pack_offline` | 8 h | One pack disconnects under load | Larger voltage drop for the same current; shunt SOC stays optimistic. Data for designing `pack_offline`; no alarm asserted |
 | `cold_battery` | 24 h | Bank cools to -5 °C with shore present | `battery_cold` raise and clear; charge current zero below 0 °C and back above 5 °C |
 
-`storage_topup` shows phase 3 behavior (finding C7). It is useful now for the cloud and for checking that the format fits phase 3.
+`storage_topup` shows the storage band that the charger rules will hold from phase 2 (finding C7). In M1 the charge is scripted; M3 replaces the script with the rules.
 
 ### Build slices
 

@@ -6,6 +6,7 @@ Status: planning. No project code yet.
 
 | Document | Contents |
 |---|---|
+| [PRD.md](docs/PRD.md) | Requirements by release, acceptance tests, items awaiting the owner |
 | [VISION.md](docs/VISION.md) | Start here: purpose, fixed constraints, architecture, modes, roadmap, risks |
 | [DECISIONS.md](docs/DECISIONS.md) | What is decided, open, deferred, and rejected; survey checklist |
 | [HARDWARE.md](docs/HARDWARE.md) | Equipment, limits, and planning numbers |
