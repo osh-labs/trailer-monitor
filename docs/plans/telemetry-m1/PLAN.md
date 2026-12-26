@@ -1,6 +1,6 @@
 # PLAN: telemetry format and trailer simulator (M1)
 
-Status: revision 4. The owner answered decisions D1 to D13 on 2026-12-25 (DESIGN section 14). Not started: do not dispatch any slice until the owner asks for the build.
+Status: revision 5 (aligned with docs/PRD.md on 2026-12-26). The owner answered decisions D1 to D13 on 2026-12-25 (DESIGN section 14). Not started: do not dispatch any slice until the owner asks for the build.
 
 - Design: [docs/TELEMETRY_PLAN.md](../../TELEMETRY_PLAN.md), called DESIGN below. Section numbers refer to it.
 - Integration branch: set by the planner when the owner asks for the build. Base: `main`.
@@ -35,7 +35,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Goal: Put every name, unit, decimal count, range, word, alarm, and the backfill field set from DESIGN sections 6 to 8 into one JSON file, with a loader that checks it.
 - Files: `telemetry/__init__.py` (empty), `telemetry/schema/registry.json`, `telemetry/registry.py`, `tests/test_telemetry_registry.py`
 - Interfaces (exposes):
-  - `registry.load(path=None) -> Registry`. Attributes: `version` (1), `fields` (name to `Field(name, group, unit, decimals, lo, hi, minute, live, backfill)`; `minute` is `"amm"`, `"last"`, or `None`; `backfill` is a tuple from `"avg"`, `"min"`, `"max"`, `"last"`, or empty), `groups`, `modes`, `levels`, `states`, `device_states`, `reasons`, `results`, `events` (event name to its extra names), `alarms` (name to `Alarm(name, source, level, raise_, clear, delay_s, lo, hi, settable, modes)`), `topics` (message name to topic suffix, QoS, retained, and Notefile name), `reserved_names` (the Notehub event field names in DESIGN section 16 and the Blues Event API list), `stale_s` (group to seconds).
+  - `registry.load(path=None) -> Registry`. Attributes: `version` (1), `fields` (name to `Field(name, group, unit, decimals, lo, hi, minute, live, backfill)`; `minute` is `"amm"`, `"last"`, or `None`; `backfill` is a tuple from `"avg"`, `"min"`, `"max"`, `"last"`, or empty), `groups`, `modes`, `levels`, `states`, `device_states`, `reasons`, `results`, `events` (event name to its extra names), `alarms` (name to `Alarm(name, source, level, raise_, clear, delay_s, lo, hi, settable, modes)`), `topics` (message name to topic suffix, QoS, retained, and Notefile name), `reserved_names` (the Notehub event field names in DESIGN section 16 and the Blues Event API list), `stale_s` (group to seconds), `soc_floors` (mode to SOC floor, scaled like `soc_pct`: 200 for every mode, 100 for `emergency`), `capacity_ah` (500).
   - `registry.check(reg) -> list[str]`: empty when valid.
 - Depends on: none
 - Wave: 1
@@ -46,7 +46,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Acceptance:
   - `python3 -m unittest tests.test_telemetry_registry` -> OK
   - `python3 -c "from telemetry import registry as r; g=r.load(); print(r.check(g), len(g.fields), len(g.alarms), len(g.topics))"` -> `[] 43 19 10`
-  - Tests prove: no name is used twice; every name ends in a unit suffix listed in DESIGN section 4 or is a state, code, or bit field; every alarm default lies inside its accepted range; every alarm source is a field; every backfill field is also a minute field; no field named for the SRNE's SOC exists; no top-level message name, group name, or event name is in `reserved_names`; every Notefile name is the message name plus `.qo` or `.qi`, and there are at most 25.
+  - Tests prove: no name is used twice; every name ends in a unit suffix listed in DESIGN section 4 or is a state, code, or bit field; every alarm default lies inside its accepted range; every alarm source is a field; every backfill field is also a minute field; no field named for the SRNE's SOC exists; no top-level message name, group name, or event name is in `reserved_names`; every Notefile name is the message name plus `.qo` or `.qi`, and there are at most 25; every mode has an SOC floor between 0 and 500.
 - Out of scope: message building, any file outside the list.
 
 ## S2. Project layout
@@ -74,10 +74,10 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Files: `sim/__init__.py` (empty), `sim/fixedpoint.py`, `sim/model.py`, `tests/test_sim_model.py`
 - Interfaces (exposes):
   - `model.Params`: dataclass with the HARDWARE.md section 2 numbers as defaults (500 Ah in five packs, 32 A Orion limit, 600 W solar, 88% inverter efficiency, 12 W idle, 7 W modem).
-  - `model.Inputs`: `shore`, `supply_switch`, `inverter_cmd`, `vehicle`, `solar_connected`, `ac_load_w`, `dc_load_w`, `ambient_mc`, `cloud_pct`, `packs_online` (1 to 5).
+  - `model.Inputs`: `shore`, `supply_switch` (the manual 15 A switch), `charger_relay` (`True` = supply permitted; default `True`, as with the coil off), `inverter_cmd`, `vehicle`, `solar_connected`, `ac_load_w`, `dc_load_w`, `ambient_mc`, `cloud_pct`, `packs_online` (1 to 5).
   - `model.Plant(params, seed)`; `plant.step(inputs) -> State`; `plant.state`.
-  - `model.State` (integers): `t_s`, `batt_mv`, `batt_ma`, `soc_ppm`, `true_soc_ppm`, `batt_mc`, `ac_on`, `inverter_on`, `orion_in_mv`, `orion_in_ma`, `orion_out_ma`, `orion_cs`, `pv_mv`, `pv_ma`, `pv_w`, `sol_ma`, `sol_cs`, `encl_mc`, `plc_mv`.
-  - Behavior: voltage from a piecewise-linear SOC table plus current times internal resistance; charge taper above 95%; charge blocked at or below 0 °C until 5 °C; the Orion charges only when the supply (shore and switch) or a vehicle feeds it and the inverter is off; solar follows a piecewise-linear daylight curve with no location; one pack offline removes a fifth of capacity and raises resistance while the shunt-style `soc_ppm` keeps assuming 500 Ah.
+  - `model.State` (integers): `t_s`, `batt_mv`, `batt_ma`, `soc_ppm`, `true_soc_ppm`, `batt_mc`, `ac_on`, `inverter_on`, `supply_on`, `orion_in_mv`, `orion_in_ma`, `orion_out_ma`, `orion_cs`, `pv_mv`, `pv_ma`, `pv_w`, `sol_ma`, `sol_cs`, `encl_mc`, `plc_mv`.
+  - Behavior: voltage from a piecewise-linear SOC table plus current times internal resistance; charge taper above 95%; charge blocked at or below 0 °C until 5 °C; the inverter runs when commanded and shore is absent (its own protection blocks it on shore; it is assumed to stop if shore arrives [A]); the AC circuit is live from shore or from the running inverter; the 40 A supply runs when the AC circuit is live and `supply_switch` and `charger_relay` are both closed, at 85% efficiency [A], and when the inverter is the source its AC draw is added to the inverter load; the Orion input is fed by the supply, a vehicle, or both, and the Orion charges whenever its input is fed; solar follows a piecewise-linear daylight curve with no location; one pack offline removes a fifth of capacity and raises resistance while the shunt-style `soc_ppm` keeps assuming 500 Ah.
 - Depends on: none
 - Wave: 1
 - Model: opus
@@ -86,7 +86,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: `tests/test_sim_model.py`
 - Acceptance:
   - `python3 -m unittest tests.test_sim_model` -> OK
-  - Tests prove: the sum of `batt_ma` over a run equals the change in stored charge; SOC stays in 0 to 100%; two plants with one seed give equal states for 10,000 steps and differ with another seed; charge current is 0 at -5 °C with shore on; the Orion output never exceeds 32 A; with four packs online the voltage drop at -80 A is larger than with five.
+  - Tests prove: the sum of `batt_ma` over a run equals the change in stored charge; SOC stays in 0 to 100%; two plants with one seed give equal states for 10,000 steps and differ with another seed; charge current is 0 at -5 °C with shore on; the Orion output never exceeds 32 A; with four packs online the voltage drop at -80 A is larger than with five; with shore on, opening `charger_relay` or `supply_switch` makes `supply_on` false and the Orion output 0; with shore off, the inverter on, and both closed, `supply_on` is true and the bank current is more negative than with the relay open (the inverter is feeding the charger); with the supply off and a vehicle on, `orion_in_mv` is above 12,000.
   - `grep -n "float\|import math\|import time" sim/model.py sim/fixedpoint.py` -> no output
 - Out of scope: device protocol detail, telemetry, alarms.
 
@@ -173,10 +173,10 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Files: `sim/twin.py`, `tests/test_sim_twin.py`
 - Interfaces:
   - Consumes: `devices.Bank.sample`, `registry.load()`.
-  - Exposes: `twin.Twin(reg, nvs: dict, rtc_valid: bool)`; `nvs` is the stored state that survives a restart (boot counter, counter ID, energy totals, thresholds, mode).
+  - Exposes: `twin.Twin(reg, nvs: dict, rtc_valid: bool)`; bank capacity and SOC floors come from the registry; `nvs` is the stored state that survives a restart (boot counter, counter ID, energy totals, thresholds, mode).
   - `twin.tick(now_ms, samples, inputs: dict, link_age: dict) -> list[Out]`, called once per second; `Out(kind, record)` with `kind` in `"minute"`, `"status"`, `"live"`, `"event"`.
   - `twin.set_mode(name, source="local", request=None) -> str` (a result word from DESIGN section 7; `bypass` from `remote` gives `not_allowed`; a refusal queues a `request_rejected` event), `twin.set_clock(utc_s, source)`, `twin.request_live(now_ms)`, `twin.request_status(reason)`, `twin.snapshot() -> dict` (field name to scaled integer or `None`), `twin.alarm_hook`: a callable `(now_s, snapshot, mode, device_states) -> list[dict]` set by the runner, default returns `[]`; `twin.active_alarms`: a callable returning the active alarms, set by the runner.
-  - Rules: DESIGN section 5 (schedule), section 6 (header, `not_valid` including `stale`, device states, clock), section 7 (`minute`, `status`, `live` content; events `mode_changed`, `device_changed`, `input_changed`, `boot`, `clock_set`, `final_status`). Window length 60 s, or 300 s in storage; a mode change closes the window early. Energy totals are written to `nvs` every 600 s and at a clean stop.
+  - Rules: DESIGN section 5 (schedule), section 6 (header, `not_valid` including `stale`, device states, clock), section 7 (`minute`, `status`, `live` content; events `mode_changed`, `device_changed`, `input_changed`, `boot`, `clock_set`, `final_status`). Window length 60 s, or 300 s in storage; a mode change closes the window early. Energy totals are written to `nvs` every 600 s and at a clean stop. Runtime follows DESIGN section 8: (`soc_pct` - floor of the mode) x capacity / average `load_a` over 15 or 60 minutes; 0 at or below the floor; -1 when the average load is 0 or less; `None` when SOC or load is not valid.
 - Depends on: S1, S5 (record form as stated above)
 - Wave: 3
 - Model: opus
@@ -185,7 +185,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: `tests/test_sim_twin.py`
 - Acceptance:
   - `python3 -m unittest tests.test_sim_twin` -> OK
-  - Tests prove: for a scripted 60 s input, `avg`, `min`, `max`, and `coverage_pct` in `minute` are the hand-computed values; a value older than its stale limit is `None` with state `stale` in `status`; `load_a` is `None` when the Orion is lost and uses 0 A when it is not installed; a new `Twin` on the same `nvs` has `boot` plus 1, `seq` from 1, and totals not below the stored ones; before `set_clock`, `time` is `None` and `time_uncertain` is true; `status` follows a mode change within 5 s; a remote mode request gives a `mode_changed` event with `source` `remote` and its `request`, and a remote request for `bypass` gives `request_rejected` and no change.
+  - Tests prove: for a scripted 60 s input, `avg`, `min`, `max`, and `coverage_pct` in `minute` are the hand-computed values; a value older than its stale limit is `None` with state `stale` in `status`; `load_a` is `None` when the Orion is lost and uses 0 A when it is not installed; a new `Twin` on the same `nvs` has `boot` plus 1, `seq` from 1, and totals not below the stored ones; before `set_clock`, `time` is `None` and `time_uncertain` is true; `status` follows a mode change within 5 s; a remote mode request gives a `mode_changed` event with `source` `remote` and its `request`, and a remote request for `bypass` gives `request_rejected` and no change; at 50.0% SOC with a steady 30.00 A load for 60 minutes, both runtimes are 300 in event mode and 400 in emergency mode, 0 at 20.0% SOC in event mode, and `None` while SOC is unavailable.
 - Out of scope: alarm rules (S6), link state, buffering, JSON text.
 
 ## S9. Link, outage buffer, and backfill
@@ -213,8 +213,8 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Files: `sim/scenario.py`, `sim/runner.py`, `sim/sinks.py`, `sim/__main__.py`, `sim/scenarios/smoke.json`, `tests/test_sim_runner.py`
 - Interfaces:
   - Consumes: S3, S5, S6, S8, S9.
-  - Scenario file: `{"name", "seed", "start_utc", "duration_s", "config": {...}, "actions": [{"at": seconds, "do": name, ...}], "expect": [...]}`. Actions: `mode` (local), `mode_request` (remote), `shore`, `supply_switch`, `inverter`, `vehicle`, `solar_connected`, `ac_load`, `dc_load`, `ambient`, `cloud`, `link`, `restart` (with `rtc_valid`), `clock` (`sync` or `unset`), `device` (`lost`, `restore`), `shunt_synced`, `packs_online`, `live_request`, `thresholds`, `duplicate`.
-  - Exposes: `scenario.load(name_or_path) -> Scenario`; `runner.run(scn, sink, seed=None, speed="max", emit="messages", start=None) -> Summary` (`frames`, `bytes`, counts by topic, `max_bytes`); `sinks.Sink` protocol: `publish(sim_t, topic, text, qos, retain)`, `sample(sim_t, samples)`, `poll() -> list[(topic, text)]`, `close()`; `sinks.MemorySink`; `sinks.FileSink(path)` writing one JSON object per line: `{"t", "topic", "qos", "retain", "message"}`; `python3 -m sim list`; `python3 -m sim run <scenario> [--seed N] [--speed max|N] [--start ISO|now] [--sink file:PATH|stdout|mqtt] [--emit messages|samples|both]`.
+  - Scenario file: `{"name", "seed", "start_utc", "duration_s", "config": {...}, "actions": [{"at": seconds, "do": name, ...}], "expect": [...]}`. Actions: `mode` (local), `mode_request` (remote), `shore`, `supply_switch`, `charger_relay`, `inverter`, `vehicle`, `solar_connected`, `ac_load`, `dc_load`, `ambient`, `cloud`, `link`, `restart` (with `rtc_valid`), `clock` (`sync` or `unset`), `device` (`lost`, `restore`), `shunt_synced`, `packs_online`, `live_request`, `thresholds`, `duplicate`.
+  - Exposes: `scenario.load(name_or_path) -> Scenario`; `runner.run(scn, sink, seed=None, speed="max", emit="messages", start=None, controller=None) -> Summary`; `controller` is an optional callable `(now_s, snapshot, mode) -> bool or None`, called once per second after the twin, whose result sets `Inputs.charger_relay` for the next step (`None` leaves it unchanged; a scripted `charger_relay` action is ignored while a controller is given). M1 ships no controller; M3 supplies the charger rules through it. (`frames`, `bytes`, counts by topic, `max_bytes`); `sinks.Sink` protocol: `publish(sim_t, topic, text, qos, retain)`, `sample(sim_t, samples)`, `poll() -> list[(topic, text)]`, `close()`; `sinks.MemorySink`; `sinks.FileSink(path)` writing one JSON object per line: `{"t", "topic", "qos", "retain", "message"}`; `python3 -m sim list`; `python3 -m sim run <scenario> [--seed N] [--speed max|N] [--start ISO|now] [--sink file:PATH|stdout|mqtt] [--emit messages|samples|both]`.
   - `--sink mqtt` imports `sim.mqtt_sink.MqttSink` only when chosen.
 - Depends on: S3, S5, S6, S8, S9
 - Wave: 4
@@ -226,7 +226,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
   - `python3 -m unittest tests.test_sim_runner` -> OK
   - `python3 -m sim run smoke --sink file:out/a.jsonl && python3 -m sim run smoke --sink file:out/b.jsonl && cmp out/a.jsonl out/b.jsonl` -> exit 0
   - `python3 -m sim run smoke --seed 2 --sink file:out/c.jsonl; cmp -s out/a.jsonl out/c.jsonl` -> exit 1
-  - Tests prove: every action name is accepted and an unknown one is refused; a 24 h run at `--speed max` takes under 60 s; every message passes `messages.check`; `--emit samples` writes one sample line per second.
+  - Tests prove: every action name is accepted and an unknown one is refused; a 24 h run at `--speed max` takes under 60 s; every message passes `messages.check`; `--emit samples` writes one sample line per second; with shore on, a controller that returns `False` brings `orion_out_a` to 0 within 2 s, and one that returns `True` restores charging.
 - Out of scope: the named scenarios (S12 to S14), MQTT.
 
 ## S11. MQTT sink
@@ -261,7 +261,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: none
 - Acceptance:
   - `python3 -m unittest tests.test_sim_scn_power` -> OK
-  - Tests prove: `normal_day` gives 1,440 `minute` and 288 interval `status`, no alarm events, and no message over 2,048 bytes; `event_load` raises `battery_low` once and the lowest `battery_a` minimum is within 5% of the scripted peak; `storage_topup` enters storage by a `mode_request` and shows `mode_changed` with `source` `remote`, has `window_s` 300 on every `minute` after that, a `status` within 5 s of charge start and stop, and totals that never decrease; `shore_loss` raises `shore_lost` between 60 and 70 s after AC loss in storage and never in event mode.
+  - Tests prove: `normal_day` gives 1,440 `minute` and 288 interval `status`, no alarm events, and no message over 2,048 bytes; `event_load` raises `battery_low` once and the lowest `battery_a` minimum is within 5% of the scripted peak; `storage_topup` enters storage by a `mode_request` and shows `mode_changed` with `source` `remote`, has `window_s` 300 on every `minute` after that, `orion_out_a` averages above 30.00 A in the records during the scripted `charger_relay` charge and 0 outside it, and totals that never decrease; `shore_loss` raises `shore_lost` between 60 and 70 s after AC loss in storage and never in event mode.
 - Out of scope: changes to `sim/*.py`. If a check cannot pass without one, report blocked.
 
 ## S13. Scenarios: LTE outage with backfill, restart, clock not set
@@ -302,6 +302,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 |---|---|---|
 | `telemetry/schema/registry.json` | S1 writes; all others read | No later slice edited it. If one needed a change, the change went through the orchestrator and S1's contract test still passes |
 | Record form | Defined above; S4, S6, S8, S9 use | Every record that S8 and S6 produce in the `smoke` run passes `messages.check` and survives `parse(build(x)) == x` |
+| Charger relay | S3 models; S10 scripts it and offers the controller hook | No M1 message reports the relay. Its state and event are added with the charger rules in M3 (PRD section 7) |
 | Snapshot | S8 produces; S6 consumes | The runner (S10) wires `Twin.alarm_hook` to `Engine.update` with no adapter code that changes values |
 | Backfill field set | S1 defines; S4 `reduce`; S9 uses | A backfilled record equals `reduce` of the live record with the same (`boot`, `seq`) |
 | `Sink` protocol | S10 defines; S11 implements without importing it | `python3 -m sim run smoke --sink mqtt` with `TM_MQTT_HOST` unset fails with S11's error text, not a traceback |
