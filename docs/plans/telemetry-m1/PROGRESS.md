@@ -7,7 +7,7 @@ Current wave: 2 of 5   Max parallel: 3
 
 ## Next step
 
-S4 and S8 running.
+S4 running; S8 R2 review running.
 
 ## Slices
 
@@ -20,7 +20,7 @@ S4 and S8 running.
 | S5 | Device fronts | 2 | opus | R1 | verified | claude/laughing-brahmagupta-aistuz--S5 (local) | 73f2f24 | 73f2f24 | pass | Contract: test_sim_devices. R1 pass |
 | S6 | Alarm engine | 2 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S6 (local) | f1c128a | f1c128a | pass | Contract: test_sim_alarms. R2 found runtime -1 bug; fixed, 34 tests |
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | todo | | | | | |
-| S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S8 (local) | | | | Contract: test_sim_twin |
+| S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S8 (local) | 278c4ef | 278c4ef | pass | Contract: test_sim_twin. 973-line diff; R2 review running |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | todo | | | | | Contract: test_sim_link |
 | S10 | Scenario runner and file sink | 4 | opus | R1 | todo | | | | | Contract: test_sim_runner |
 | S11 | MQTT sink | 4 | opus | R1 | todo | | | | | |
@@ -38,6 +38,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - [ ] PR opened or updated (only when the owner asks)
 
 ## Deferred
+
+- D-7: S10 brief: the twin also exposes `stop()`, `post_event`, `header`, `link_stats`, `reset_reason`; `set_clock` applies at the next tick; a valid RTC needs `set_clock(utc, "rtc")` before the first tick; preset `nvs["counter_id"]`
 
 - D-6: S7 reference document should state the alarm `delay_s` limit of 3600; `solar_lost` raises at 75 to 80 s, over the documented 60 s; `soc_not_synced` is minutes in events and days in `config`
 
@@ -76,3 +78,4 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-26 Device-fault alarms are all `warning` in M1 (owner)
 - 2026-12-26 Cold battery: keep the model; S14 checks that the bank takes no charge (owner)
 - 2026-12-26 S6 review raised from R1 to R2: diff is 637 lines, over the 400-line trigger; runs on Opus (orchestrator)
+- 2026-12-26 S8 review raised from R1 to R2: diff is 973 lines, over the 400-line trigger; runs on Opus (orchestrator)
