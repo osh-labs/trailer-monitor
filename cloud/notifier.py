@@ -5,6 +5,10 @@ survive a restart is in the database: the `push_` columns and `receipt` of `alar
 the times of the last sends in `meta`. Only the wait after a failed call is in memory,
 so a restart tries again at once.
 
+`failed` and `not_configured` last until the next start with settings: the first tick
+queues such alarms again while they are open and not acknowledged. An answer 429 (the
+monthly quota) is not a failure for them; the message is tried again every hour.
+
 Call tick() from one thread. It makes network calls, and never inside db.write().
 """
 import json
@@ -23,6 +27,7 @@ EXPIRE_S = 3000
 ESCALATE_S = 1800
 POLL_S = 30
 WAITS_S = (10, 30, 60, 300)  # after a failed call; the last one repeats
+QUOTA_WAIT_S = 3600  # after an answer 429
 WINDOW_S = 3600
 WINDOW_SENDS = 30
 NOTE_LIMIT = 200
@@ -37,6 +42,16 @@ _WORK = """SELECT id FROM alarm WHERE label = ? AND history = 0
     AND (cleared_s IS NULL OR push_note IS NOT ?)
     ORDER BY cleared_s IS NOT NULL, level != 'critical', id"""
 
+# Go back to the step that failed, so that an accepted message is not repeated: a receipt
+# shows an accepted emergency message, and push_count without one an accepted warning.
+_REQUEUE = """UPDATE alarm SET push_note = NULL, push_state = CASE
+        WHEN receipt IS NOT NULL THEN 'repeat'
+        WHEN push_count > 0 THEN 'sent'
+        ELSE 'pending' END
+    WHERE label = ? AND history = 0 AND level IN ('warning', 'critical')
+    AND push_state IN ('failed', 'not_configured')
+    AND cleared_s IS NULL AND ack_s IS NULL"""
+
 
 class Notifier:
     def __init__(self, conn, label, app, user, transport=None, reg=None):
@@ -48,6 +63,7 @@ class Notifier:
         self._transport = _http if transport is None else transport
         self._reg = registry.load() if reg is None else reg
         self._failed = {}  # alarm id: (action, failures, time of the next try)
+        self._started = False
 
     @property
     def configured(self):
@@ -62,6 +78,10 @@ class Notifier:
                     "AND history = 0 AND level IN ('warning', 'critical') "
                     "AND push_state = 'pending'", (self._label,))
             return
+        if not self._started:
+            with db.write(self._conn):
+                self._conn.execute(_REQUEUE, (self._label,))
+            self._started = True
         ids = [row["id"] for row in self._conn.execute(_WORK, (self._label, CLEAR_SENT))]
         self._failed = {i: f for i, f in self._failed.items() if i in ids}
         for alarm_id in ids:
@@ -81,6 +101,8 @@ class Notifier:
         if state == "pending":
             if closed:  # P7
                 self._send(row, now_s, "sent", 0, CLEAR_SENT)
+            elif row["ack_s"] is not None and row["push_note"] is not None:
+                self._set(row, push_state="failed")  # it waited for the quota: stop
             elif row["level"] == "critical":  # P1
                 self._emergency(row, now_s)
             else:  # P2
@@ -111,7 +133,11 @@ class Notifier:
             form.update(retry=RETRY_S, expire=EXPIRE_S)
         outcome, answer = self._call(row, action, "POST", "messages.json", form, now_s)
         if outcome == "refused":
-            self._set(row, push_state="failed", push_note=_errors(answer))
+            if answer["http"] == 429 and row["cleared_s"] is None and row["ack_s"] is None:
+                self._failed[row["id"]] = (action, 0, now_s + QUOTA_WAIT_S)
+                self._set(row, push_note=_errors(answer))
+            else:
+                self._set(row, push_state="failed", push_note=_errors(answer))
         elif outcome == "ok":
             values = {"push_state": state, "push_note": note, "push_sent_s": now_s,
                       "push_count": (row["push_count"] or 0) + 1}
