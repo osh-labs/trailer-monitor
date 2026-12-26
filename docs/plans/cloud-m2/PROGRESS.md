@@ -3,11 +3,11 @@
 Plan: docs/plans/cloud-m2/PLAN.md
 Integration branch: claude/inspiring-curie-7261wx   Base: main
 Updated: 2026-12-26 by orchestrator
-Current wave: 6 of 6   Max parallel: 3
+Current wave: complete (6 of 6)   Max parallel: 3
 
 ## Next step
 
-INT-2: full suite.
+Build complete. Owner: decide D-6, D-7, D-11 (alerting) before go-live, ask for a PR when wanted, then go-live from docs/DEPLOY.md.
 
 ## Slices
 
@@ -37,8 +37,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 ## Integration
 
 - [x] All slices merged
-- [ ] Deferred items applied
-- [ ] Full suite run: SHA ______ result ______
+- [x] Deferred items applied (open on purpose: D-2, D-4, D-5, D-6, D-7, D-10, D-11, D-12, D-13, D-14; resolved: D-1, D-3, D-8, D-9, D-15, D-16)
+- [x] Full suite run: SHA fe83435 result 616 of 616 (Python 3.13, one run, no skips); secret guard scan clean
 - [ ] PR opened or updated (only when the owner asks)
 
 ## Deferred
@@ -79,6 +79,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 ## Integrator log
 
+- INT-2: final full suite, 616 of 616, no fixes
 - INT-1: resolved, merged 263dae4 (47 targeted tests on 3.13 and 3.9). Integration notes all met except Final (not yet run). `serve --clock data` memory about 38 MB (web only). Six views load at 360 px and 1,280 px with no console error or horizontal scroll; forms and buttons not clicked. Added favicon, fixed word breaking. `requirements.txt` pins ranges, not exact versions
 
 ## Decisions
