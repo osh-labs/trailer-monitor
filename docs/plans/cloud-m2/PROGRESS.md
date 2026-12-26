@@ -7,7 +7,7 @@ Current wave: complete (6 of 6)   Max parallel: 3
 
 ## Next step
 
-Build complete. Owner: decide D-6, D-7, D-11 (alerting) before go-live, ask for a PR when wanted, then go-live from docs/DEPLOY.md.
+Fix D-6, D-7 (S7 author) and D-11 (S10 author), in progress. Then R2 reviews, PLAN.md rules A2, A4, P9, P10, and the second (last) full-suite run.
 
 ## Slices
 
@@ -92,3 +92,4 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-26 Environment: Python 3.13 with requirements.txt installed; post-merge targeted tests also run on Python 3.9 via uv (orchestrator)
 - 2026-12-26 mosquitto 2.0.18 installed in the container so the S16 broker test runs (orchestrator)
 - 2026-12-26 Secret guard blocks on S12 and S16 judged false positives: both slices retry with reworded code; guard unchanged, no allow mark (owner)
+- 2026-12-26 Fix D-6, D-7 and D-11, amending rules A2, A4, P9 and P10 (owner). D-11 behaviour chosen by the orchestrator and told to the owner: 429 retried hourly; other `failed` and `not_configured` open alarms queued again at service start
