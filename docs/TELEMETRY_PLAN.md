@@ -1,10 +1,10 @@
 # Telemetry Format and Simulator Plan (step M1)
 
-Status: revision 5. The owner answered every decision on 2026-12-25 (section 14). Nothing here is built. No code is written until the owner asks for the build to start.
+Status: revision 6. The owner answered every decision on 2026-12-25 and 2026-12-26 (section 14). Nothing here is built. No code is written until the owner asks for the build to start.
 
 Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual. Items in section 14 are decided. Other details in sections 4 to 12 are [P].
 
-Revision 2 replaced the binary encoding of revision 1 with readable JSON, at the owner's request. Revision 3 added four format rules so the same messages can travel through a Blues Notecard later (section 16). Revision 4 records the owner's decisions: a 96-byte outage record, a third inbound message that sets the mode, and third-party packages allowed. Revision 5 (2026-12-26) aligns the plan with [PRD.md](PRD.md): the simulated plant gains the charger relay and a controller hook, and runtime gets its SOC floor. No message, name, or byte count changes. Earlier revisions are in git history.
+Revision 2 replaced the binary encoding of revision 1 with readable JSON, at the owner's request. Revision 3 added four format rules so the same messages can travel through a Blues Notecard later (section 16). Revision 4 records the owner's decisions: a 96-byte outage record, a third inbound message that sets the mode, and third-party packages allowed. Revision 5 (2026-12-26) aligns the plan with [PRD.md](PRD.md): the simulated plant gains the charger relay and a controller hook, and runtime gets its SOC floor. No message, name, or byte count changes. Revision 6 (2026-12-26) records decisions D14 to D16: `battery_cold` and `battery_hot` thresholds in whole degrees (`config` example is 846 bytes), device faults sent as warning, and no bank charge when cold. Earlier revisions are in git history.
 
 ## 1. Summary
 
@@ -315,7 +315,7 @@ Defaults are from MONITORING section 7, with the delays and clear levels the own
 | `enclosure_hot` | `enclosure_temp_c` > 40.0 | < 37.0 | 60 | Warning | 30 to 50 |
 | `shunt_lost`, `orion_lost`, `solar_lost` | No valid frame for 60 s | 60 s of valid frames | | Warning | 30 to 600 s |
 | `pack_offline` | Not defined yet | | | Warning | Not settable |
-| `shunt_fault`, `orion_fault`, `solar_fault` | Device reports a fault | Fault clears | 0 | By fault | Not settable |
+| `shunt_fault`, `orion_fault`, `solar_fault` | Device reports a fault | Fault clears | 0 | Warning | Not settable |
 | `no_solar` (not in storage) | `solar_today_wh` < 100 at dusk | Next day | | Information | 0 to 2,000 |
 | `soc_not_synced` | `since_full_charge_min` over 14 days; 75 in storage | Full charge | | Information | 1 to 120 days |
 | `shore_lost` (shore and storage modes) | `ac_on` and `inverter_cmd` both false for 60 s | `ac_on` true | | Warning | 10 to 600 s |
@@ -323,6 +323,7 @@ Defaults are from MONITORING section 7, with the delays and clear levels the own
 | `not_charging` | Phase 3 | | | | |
 
 - The device never sends the cloud's "trailer offline" alarm.
+- Every device fault is sent as `warning` with the raw fault code (D15). A level per code can be added once the devices' fault codes are verified [V].
 - An alarm whose source value is not valid keeps its current state. It is neither raised nor cleared.
 - "Dusk" for `no_solar` is taken from PV voltage, so no location is stored on the device or sent [P].
 
@@ -383,7 +384,7 @@ A value with no valid sample holds an "all ones" no-data pattern, never 0. An ev
 | `status` | 1,411 | 2,048 |
 | `live` | 355 | 2,048 |
 | `event` | 217 | 2,048 |
-| `config` | 854 | 2,048 |
+| `config` | 846 | 2,048 |
 | `backfill_minute` | 861 | 2,048 |
 | `in_live`, `in_thresholds`, `in_mode` | 105, 182, 122 | 2,048 |
 
@@ -537,7 +538,7 @@ With an unsynchronized shunt, the same message has `"soc_pct": null`, `"consumed
 }
 ```
 
-**`config`, 854 bytes.** Answer to request 7001.
+**`config`, 846 bytes.** Answer to request 7001.
 
 ```json
 {
@@ -550,8 +551,8 @@ With an unsynchronized shunt, the same message has `"soc_pct": null`, `"consumed
     "battery_critical": {"raise": 25.0, "clear": 30.0, "delay_s": 60},
     "low_voltage": {"raise": 12.000, "clear": 12.800, "delay_s": 60},
     "runtime_short": {"raise": 120, "clear": 180, "delay_s": 600},
-    "battery_cold": {"raise": 5.0, "clear": 7.0, "delay_s": 60},
-    "battery_hot": {"raise": 45.0, "clear": 42.0, "delay_s": 60},
+    "battery_cold": {"raise": 5, "clear": 7, "delay_s": 60},
+    "battery_hot": {"raise": 45, "clear": 42, "delay_s": 60},
     "enclosure_hot": {"raise": 40.0, "clear": 37.0, "delay_s": 60},
     "shunt_lost": {"raise": 60, "clear": 60},
     "orion_lost": {"raise": 60, "clear": 60},
@@ -672,7 +673,7 @@ Full definitions, interfaces, and acceptance commands are in [plans/telemetry-m1
 
 Not in M1: firmware code, the binary outage record (M4), the cloud service, the broker, VE.Direct byte-stream output for bench use, and any change to the VE.Direct library.
 
-## 14. Decisions (all answered by the owner, 2026-12-25)
+## 14. Decisions (all answered by the owner: D1 to D13 on 2026-12-25, D14 to D16 on 2026-12-26)
 
 | # | Decision | Answer |
 |---|---|---|
@@ -689,6 +690,9 @@ Not in M1: firmware code, the binary outage record (M4), the cloud service, the 
 | D11 | Dependencies | Third-party packages allowed. Pinned in `requirements.txt`; only `paho-mqtt` used so far |
 | D12 | Alarm delays and clear levels (C8); edits to CLAUDE.md and MONITORING sections 1, 5, 6, 8, and 9 | Accepted as starting values. All edits made |
 | D13 | Format rules 7 to 10 for a later Blues Notecard (section 16) | Yes. No Notecard is in use; the rules keep the option open |
+| D14 | `battery_cold` and `battery_hot` thresholds in messages | Whole degrees (5 and 45), as the field, the sensor, and the registry. `enclosure_hot` keeps one decimal |
+| D15 | Level of `shunt_fault`, `orion_fault`, and `solar_fault` | All warning, with the raw fault code. A level per code can follow once the real codes are verified |
+| D16 | Cold bank with shore present | No bank charge; the Orion may still power DC loads. Matches protection by the battery BMS |
 
 D6 widens the phase 2 inbound list from two messages to three. The original task and MONITORING section 8 named two.
 
