@@ -20,6 +20,7 @@ from telemetry.registry import DEVICE_GROUPS
 DAY_S = 86400
 DAY_MIN = 1440
 STORAGE_SYNC_DAYS = 75
+NO_LOAD = -1  # runtime_15_min without a load: longer than any level
 MAX_DELAY_S = 3600  # longest delay a request may set [A]
 
 # Dusk and dawn from PV voltage, in the scale of pv_v [A].
@@ -206,6 +207,8 @@ class Engine:
         start, stop = levels["raise"], levels["clear"]
         if name == "reserve_low":
             start, stop = self._reserve_target - start, self._reserve_target - stop
+        if name == "runtime_short" and value == NO_LOAD:
+            return _Reading(False, True, value)
         if stop > start:
             return _Reading(value < start, value > stop, value, start, levels["delay_s"])
         return _Reading(value > start, value < stop, value, start, levels["delay_s"])
