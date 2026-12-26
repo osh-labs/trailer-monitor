@@ -7,7 +7,7 @@ Current wave: 4 of 5   Max parallel: 3
 
 ## Next step
 
-S10 and S11 running; S9 R2 review running.
+S10 running; S11 R2 review running; S9 R2 review running.
 
 ## Slices
 
@@ -23,7 +23,7 @@ S10 and S11 running; S9 R2 review running.
 | S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S8 (local) | f91da04 | f91da04 | pass | Contract: test_sim_twin. R2 pass; follow-up fixed two record faults |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S9 (local) | 37f3f56 | 37f3f56 | pass | Contract: test_sim_link. R2 pass |
 | S10 | Scenario runner and file sink | 4 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S10 (local) | | | | Contract: test_sim_runner |
-| S11 | MQTT sink | 4 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S11 (local) | | | | |
+| S11 | MQTT sink | 4 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S11 (local) | 2b05406 | 2b05406 | pass | 471-line diff; R2 review running |
 | S12 | Scenarios: day, event, storage, shore | 5 | sonnet | R1 | todo | | | | | |
 | S13 | Scenarios: outage, restart, clock | 5 | opus | R1 | todo | | | | | |
 | S14 | Scenarios: lost device, unsynced, pack, cold | 5 | sonnet | R1 | todo | | | | | |
@@ -38,6 +38,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - [ ] PR opened or updated (only when the owner asks)
 
 ## Deferred
+
+- D-11: S10 integration check: the CLI must catch `mqtt_sink.MqttSinkError`; `TM_DEVICE_LABEL` is required; not tested against a real broker
 
 - D-10: `messages.build` does not enforce `LIMIT`; `firmware` and `reset_reason` text lengths are unbounded
 
@@ -86,3 +88,4 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-26 S6 review raised from R1 to R2: diff is 637 lines, over the 400-line trigger; runs on Opus (orchestrator)
 - 2026-12-26 S8 review raised from R1 to R2: diff is 973 lines, over the 400-line trigger; runs on Opus (orchestrator)
 - 2026-12-26 Message cap raised from 2,048 to 6,144 bytes and planned firmware MQTT buffer to 8 KB; a valid `status` with lost devices exceeded the old cap (owner)
+- 2026-12-26 S11 review raised from R1 to R2: diff is 471 lines, over the 400-line trigger; runs on Opus (orchestrator)
