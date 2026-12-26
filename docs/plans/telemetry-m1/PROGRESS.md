@@ -7,7 +7,7 @@ Current wave: 3 of 5   Max parallel: 3
 
 ## Next step
 
-S7, S9, and an S8 follow-up running; S4 R2 review running.
+S9 and an S8 follow-up running; S4 R2 review running.
 
 ## Slices
 
@@ -19,7 +19,7 @@ S7, S9, and an S8 follow-up running; S4 R2 review running.
 | S4 | Message builder and golden examples | 2 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S4 (local) | b24e5a4 | b24e5a4 | pass | Contract: test_telemetry_messages. R2 review running |
 | S5 | Device fronts | 2 | opus | R1 | verified | claude/laughing-brahmagupta-aistuz--S5 (local) | 73f2f24 | 73f2f24 | pass | Contract: test_sim_devices. R1 pass |
 | S6 | Alarm engine | 2 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S6 (local) | f1c128a | f1c128a | pass | Contract: test_sim_alarms. R2 found runtime -1 bug; fixed, 34 tests |
-| S7 | Telemetry tools and reference document | 3 | sonnet | R0 | dispatched | claude/laughing-brahmagupta-aistuz--S7 (local) | | | | |
+| S7 | Telemetry tools and reference document | 3 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S7 (local) | 6b20e4e | 6b20e4e | pass | |
 | S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S8 (local) | 278c4ef | 278c4ef | pass | Contract: test_sim_twin. 973-line diff; R2 pass. Follow-up: check records against S4 |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | dispatched | claude/laughing-brahmagupta-aistuz--S9 (local) | | | | Contract: test_sim_link |
 | S10 | Scenario runner and file sink | 4 | opus | R1 | todo | | | | | Contract: test_sim_runner |
