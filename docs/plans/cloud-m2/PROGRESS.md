@@ -2,12 +2,12 @@
 
 Plan: docs/plans/cloud-m2/PLAN.md
 Integration branch: not set (the planner sets it when the owner asks for the build)   Base: main
-Updated: 2026-12-26 by planner (skeleton)
+Updated: 2026-12-26 by planner (skeleton; decisions recorded)
 Current wave: not started (0 of 6)   Max parallel: 3
 
 ## Next step
 
-Wait for the owner's answers to decisions D1 to D12 (PLAN.md section 3). Then the planner does PLAN.md section 12. Then: dispatch S1, S2, S3 (wave 1).
+Wait for the owner to ask for the build. Then the planner does PLAN.md section 12, steps 3 and 4. Then: dispatch S1, S2, S3 (wave 1).
 
 ## Slices
 
@@ -51,4 +51,5 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 ## Decisions
 
-- D1 to D12 (PLAN.md section 3): not yet answered by the owner
+- 2026-12-26 D1 to D12 (PLAN.md section 3): each recommendation accepted as written (owner)
+- 2026-12-26 CLAUDE.md "Project commands" updated for the cloud code, under D12 (planner, with the owner's approval)

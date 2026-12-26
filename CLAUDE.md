@@ -25,7 +25,7 @@ Treat everything committed, pushed, or posted here as permanently public: code, 
 ## Project rules
 
 - Decisions in `docs/VISION.md` under "Fixed constraints" are settled. Do not change them without the user's approval.
-- M1 (telemetry format and trailer simulator) is built; later milestones are in planning. Do not write project code for them until the user asks.
+- M1 (telemetry format and trailer simulator) is built. M2 (cloud) is planned in `docs/plans/cloud-m2/PLAN.md` and not started; later milestones are in planning. Do not write project code for them until the user asks.
 
 ## Multi-agent workflow
 
@@ -40,8 +40,9 @@ This repo uses a plan -> orchestrate -> slice -> integrate workflow.
 
 ### Project commands
 
-All agents use these exact commands. Telemetry and simulator code is Python 3.9+. Third-party packages are allowed when pinned in `requirements.txt`. No firmware or cloud toolchain is chosen yet; update this section when one is.
+All agents use these exact commands. Telemetry, simulator, and cloud code is Python 3.9+. Cloud code is in `cloud/`; the dashboard is static files in `cloud/web/` with no build step. Third-party packages are allowed when pinned in `requirements.txt`. No firmware toolchain is chosen yet; update this section when one is.
 
+- Install packages before tests: `python3 -m pip install -r requirements.txt`
 - Targeted tests: `python3 -m unittest tests.test_<name>`
 - Full suite: `python3 -m unittest discover tests`
 - Lint and types: none configured
@@ -50,6 +51,9 @@ All agents use these exact commands. Telemetry and simulator code is Python 3.9+
   - `telemetry/<name>.py` -> `tests/test_telemetry_<name>.py`
   - `sim/<name>.py` -> `tests/test_sim_<name>.py`
   - `sim/scenarios/*.json` -> `tests/test_sim_scn_*.py`
+  - `cloud/<name>.py` -> `tests/test_cloud_<name>.py`
+  - `cloud/web/*` -> `tests/test_cloud_static.py`
+  - `deploy/*` -> `tests/test_cloud_deploy.py`
 
 ### Testing policy (all agents)
 

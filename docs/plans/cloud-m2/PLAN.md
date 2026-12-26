@@ -1,6 +1,6 @@
 # PLAN: cloud service, dashboard, and alerts (M2)
 
-Status: revision 1, 2026-12-26. Not started. The owner has not yet answered decisions D1 to D12 (section 3). No code is written until the owner answers them and asks for the build to start.
+Status: revision 2, 2026-12-26. Not started. The owner accepted every recommendation in decisions D1 to D12 on 2026-12-26 (section 3). No code is written until the owner asks for the build to start.
 
 - Scope source: [MONITORING.md](../../MONITORING.md) sections 7, 8, 10, and 12; [PRD.md](../../PRD.md) ALM-4 to ALM-6, ALM-8, CLD-1 to CLD-5, TEL-1, TEL-3, TEL-4; [TELEMETRY_PLAN.md](../../TELEMETRY_PLAN.md) sections 5, 6, 7, and 10, called TP below.
 - Message reference: [TELEMETRY.md](../../TELEMETRY.md). Code: `telemetry/` and `sim/` from M1.
@@ -16,7 +16,7 @@ Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification i
 - **What M2 does not do:** it does not provision the real server, domain, Cloudflare account, or Pushover account. The owner does that from the runbook. No real name, address, or credential enters this repository.
 - **Data for the build:** the M1 simulator only. Every test injects its clock and replays simulator output.
 - **Size:** 18 slices in 6 waves. 10 slices have an R2 review.
-- **Owner input needed:** 12 decisions in section 3. Each has a recommendation, and the plan is written to the recommendations.
+- **Owner input:** all 12 decisions in section 3 are answered. The owner accepted each recommendation, and the plan is written to them.
 
 ## 2. Findings in the documents
 
@@ -32,9 +32,11 @@ Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification i
 | C8 | The documents do not say whether a "cleared" alert is sent | Decision D6 |
 | C9 | A retained `status` is sent again by the broker each time the service connects. It is not a new message from the trailer | A retained delivery never counts as "trailer seen" and never notifies (rules I4, A7) |
 
-## 3. Decisions for the owner
+## 3. Decisions (all answered by the owner on 2026-12-26)
 
-| # | Decision | Recommendation (the plan uses it) | Alternative |
+The owner accepted the recommendation in every row. The alternatives are kept for the record.
+
+| # | Decision | Decided | Alternative, not chosen |
 |---|---|---|---|
 | D1 | Stack | Python 3.9+, one process. Standard library only for the web server (WSGI), SQLite, and HTTP calls. `paho-mqtt` for MQTT | Flask or FastAPI. More packages and memory; no need for one user |
 | D2 | New packages | `PyJWT[crypto]>=2.8,<3`, for the Cloudflare login check. No other | A hand-written RSA check. Not recommended for security code |
@@ -642,8 +644,8 @@ Not part of the build. The runbook (slice S16) gives the steps.
 
 ## 12. Before the build starts (planner)
 
-1. Record the owner's answers to D1 to D12 in PROGRESS.md under Decisions. If an answer differs from the recommendation, revise this file first.
-2. With the owner's approval (D12), add to CLAUDE.md "Project commands":
+1. Done 2026-12-26: the owner's answers to D1 to D12 are in PROGRESS.md under Decisions.
+2. Done 2026-12-26, with the owner's approval (D12): CLAUDE.md "Project commands" has these lines:
    - Cloud code is Python 3.9+ in `cloud/`; the dashboard is static files in `cloud/web/` with no build step.
    - `cloud/<name>.py` -> `tests/test_cloud_<name>.py`
    - `cloud/web/*` -> `tests/test_cloud_static.py`
