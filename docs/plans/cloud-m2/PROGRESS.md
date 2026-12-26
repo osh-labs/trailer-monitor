@@ -28,7 +28,7 @@ Wait for S12 and S16 (resumed). S12 merged: dispatch S14. Then S18 and final int
 | S13 | Service and command line | 5 | opus | R2 | verified | claude/inspiring-curie-7261wx--S13 (local) | ebdba3d | ebdba3d | pass | Contract: test_cloud_service. R2 ok; D-1, D-3, D-8, D-9 resolved. `serve --clock data` is web only; `serve` without a broker host starts and shows `broker_down` |
 | S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | todo | | | | | |
 | S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
-| S16 | Deployment files, broker test, runbook | 6 | opus | R2 | dispatched | | | | | Broker test skips without mosquitto and openssl |
+| S16 | Deployment files, broker test, runbook | 6 | opus | R2 | merged | claude/inspiring-curie-7261wx--S16 (local) | 5ca2707 | 5ca2707 | pass | 3.13 and 3.9, broker test ran; R2 running. Added `use_username_as_clientid true` beyond the plan |
 | S17 | End-to-end tests with the simulator | 6 | opus | R1 | verified | claude/inspiring-curie-7261wx--S17 (local) | c6ad345 | c6ad345 | pass | 3.13 and 3.9; R1 ok. By P3 an unacknowledged offline alert also repeats as an emergency after 1,800 s |
 | S18 | Documents | 6 | sonnet | R0 | todo | | | | | Uses the answers under Decisions |
 
