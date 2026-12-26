@@ -7,7 +7,7 @@ Current wave: 4 of 5   Max parallel: 3
 
 ## Next step
 
-S10, S11, and the size-limit doc change running; S9 R2 review running.
+S10 and S11 running; S9 R2 review running.
 
 ## Slices
 
