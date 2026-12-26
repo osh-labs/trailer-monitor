@@ -3,11 +3,11 @@
 Plan: docs/plans/telemetry-m1/PLAN.md
 Integration branch: claude/laughing-brahmagupta-aistuz   Base: main
 Updated: 2026-12-26 by orchestrator
-Current wave: 4 of 5   Max parallel: 3
+Current wave: 5 of 5   Max parallel: 3
 
 ## Next step
 
-S10 running; S9 R2 review running.
+S12, S13, S14 running; S10 R2 review running; S9 R2 review running.
 
 ## Slices
 
@@ -22,11 +22,11 @@ S10 running; S9 R2 review running.
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S7 (local) | 6b20e4e | 6b20e4e | pass | |
 | S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S8 (local) | f91da04 | f91da04 | pass | Contract: test_sim_twin. R2 pass; follow-up fixed two record faults |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S9 (local) | 37f3f56 | 37f3f56 | pass | Contract: test_sim_link. R2 pass |
-| S10 | Scenario runner and file sink | 4 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S10 (local) | | | | Contract: test_sim_runner |
+| S10 | Scenario runner and file sink | 4 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S10 (local) | 8fde226 | 8fde226 | pass | Contract: test_sim_runner. 1,088-line diff; R2 review running |
 | S11 | MQTT sink | 4 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S11 (local) | b65f3da | b65f3da | pass | R2 found hostname in error text; fixed, 21 tests |
-| S12 | Scenarios: day, event, storage, shore | 5 | sonnet | R1 | todo | | | | | |
-| S13 | Scenarios: outage, restart, clock | 5 | opus | R1 | todo | | | | | |
-| S14 | Scenarios: lost device, unsynced, pack, cold | 5 | sonnet | R1 | todo | | | | | |
+| S12 | Scenarios: day, event, storage, shore | 5 | sonnet | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S12 (local) | | | | |
+| S13 | Scenarios: outage, restart, clock | 5 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S13 (local) | | | | |
+| S14 | Scenarios: lost device, unsynced, pack, cold | 5 | sonnet | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S14 (local) | | | | |
 
 Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank.
 
@@ -89,3 +89,4 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-26 S8 review raised from R1 to R2: diff is 973 lines, over the 400-line trigger; runs on Opus (orchestrator)
 - 2026-12-26 Message cap raised from 2,048 to 6,144 bytes and planned firmware MQTT buffer to 8 KB; a valid `status` with lost devices exceeded the old cap (owner)
 - 2026-12-26 S11 review raised from R1 to R2: diff is 471 lines, over the 400-line trigger; runs on Opus (orchestrator)
+- 2026-12-26 S10 review raised from R1 to R2: diff is 1,088 lines, over the 400-line trigger; runs on Opus (orchestrator)
