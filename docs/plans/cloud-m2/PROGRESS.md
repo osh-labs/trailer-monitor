@@ -1,13 +1,13 @@
 # PROGRESS: cloud service, dashboard, and alerts (M2)
 
 Plan: docs/plans/cloud-m2/PLAN.md
-Integration branch: not set (the planner sets it when the owner asks for the build)   Base: main
-Updated: 2026-12-26 by planner (skeleton; decisions recorded)
-Current wave: not started (0 of 6)   Max parallel: 3
+Integration branch: claude/inspiring-curie-7261wx   Base: main
+Updated: 2026-12-26 by orchestrator
+Current wave: 1 of 6   Max parallel: 3
 
 ## Next step
 
-Wait for the owner to ask for the build. Then the planner does PLAN.md section 12, steps 3 and 4. Then: dispatch S1, S2, S3 (wave 1).
+Dispatch S1, S2, S3 (wave 1).
 
 ## Slices
 
@@ -53,3 +53,6 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 - 2026-12-26 D1 to D12 (PLAN.md section 3): each recommendation accepted as written (owner)
 - 2026-12-26 CLAUDE.md "Project commands" updated for the cloud code, under D12 (planner, with the owner's approval)
+- 2026-12-26 The owner asked for the build (implement-plan m2); PLAN.md section 12 steps 3 and 4 done by the orchestrator
+- 2026-12-26 Slice and integrator branches stay local in this container and are not pushed; only claude/inspiring-curie-7261wx is pushed (session branch rule; same as M1) (orchestrator)
+- 2026-12-26 Environment: Python 3.13 with requirements.txt installed; post-merge targeted tests also run on Python 3.9 via uv (orchestrator)

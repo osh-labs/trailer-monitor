@@ -1,10 +1,10 @@
 # PLAN: cloud service, dashboard, and alerts (M2)
 
-Status: revision 2, 2026-12-26. Not started. The owner accepted every recommendation in decisions D1 to D12 on 2026-12-26 (section 3). No code is written until the owner asks for the build to start.
+Status: revision 2, 2026-12-26. Build requested by the owner; see PROGRESS.md for state. The owner accepted every recommendation in decisions D1 to D12 on 2026-12-26 (section 3).
 
 - Scope source: [MONITORING.md](../../MONITORING.md) sections 7, 8, 10, and 12; [PRD.md](../../PRD.md) ALM-4 to ALM-6, ALM-8, CLD-1 to CLD-5, TEL-1, TEL-3, TEL-4; [TELEMETRY_PLAN.md](../../TELEMETRY_PLAN.md) sections 5, 6, 7, and 10, called TP below.
 - Message reference: [TELEMETRY.md](../../TELEMETRY.md). Code: `telemetry/` and `sim/` from M1.
-- Integration branch: set by the planner when the owner asks for the build. Base: `main`.
+- Integration branch: `claude/inspiring-curie-7261wx`. Base: `main`.
 - Progress: [PROGRESS.md](PROGRESS.md).
 - This file holds both the design (sections 4 to 9) and the slices (section 11). There is no separate design document.
 
