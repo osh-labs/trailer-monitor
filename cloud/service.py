@@ -28,6 +28,7 @@ import urllib.request
 from cloud import (alarmbook, api_read, api_reports, api_write, auth, db, ingest, mqtt,
                    notifier, outbound, web)
 from cloud.config import ConfigError
+from telemetry import messages
 
 TICK_S = 10
 HEARTBEAT_S = 300
@@ -378,13 +379,12 @@ def _first_start(path):
     """Return the time of t = 0, from the first message that knows its time."""
     for t, topic, text in _lines(path):
         try:
-            record = json.loads(text)
-        except ValueError:
+            record = messages.parse(json.loads(text)["message"], text)
+        except (KeyError, TypeError, ValueError):
             continue
         # A backfill message holds an old time, not the time of its arrival.
-        if (isinstance(record, dict) and type(record.get("time")) is int
-                and not record.get("time_uncertain")
-                and not str(record.get("message")).startswith("backfill_")):
+        if (type(record.get("time")) is int and record.get("time_uncertain") is False
+                and not record["message"].startswith("backfill_")):
             return record["time"] - t
     raise ValueError("no message has a time: use --start")
 
