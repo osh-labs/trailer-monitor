@@ -7,7 +7,7 @@ Current wave: 5 of 5   Max parallel: 3
 
 ## Next step
 
-S12, S13 running; S14 R1 review and integrator INT-1 running; S10 R2 review running; S9 R2 review running.
+S12, S13 running; integrator INT-1 running; S10 R2 review running; S9 R2 review running.
 
 ## Slices
 
@@ -26,7 +26,7 @@ S12, S13 running; S14 R1 review and integrator INT-1 running; S10 R2 review runn
 | S11 | MQTT sink | 4 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S11 (local) | b65f3da | b65f3da | pass | R2 found hostname in error text; fixed, 21 tests |
 | S12 | Scenarios: day, event, storage, shore | 5 | sonnet | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S12 (local) | | | | |
 | S13 | Scenarios: outage, restart, clock | 5 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S13 (local) | | | | |
-| S14 | Scenarios: lost device, unsynced, pack, cold | 5 | sonnet | R1 | merged | claude/laughing-brahmagupta-aistuz--S14 (local) | 0f2c581 | 0f2c581 | pass | R1 review running |
+| S14 | Scenarios: lost device, unsynced, pack, cold | 5 | sonnet | R1 | verified | claude/laughing-brahmagupta-aistuz--S14 (local) | 0f2c581 | 0f2c581 | pass | R1 pass |
 
 Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank.
 
