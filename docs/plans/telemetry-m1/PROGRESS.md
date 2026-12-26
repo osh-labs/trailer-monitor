@@ -1,21 +1,21 @@
 # PROGRESS: telemetry format and trailer simulator (M1)
 
 Plan: docs/plans/telemetry-m1/PLAN.md
-Integration branch: set at build start   Base: main
-Updated: 2026-12-25 by planner (skeleton only; the orchestrator owns this file from the first dispatch)
-Current wave: 0 of 5   Max parallel: 3
+Integration branch: claude/laughing-brahmagupta-aistuz   Base: main
+Updated: 2026-12-26 by orchestrator
+Current wave: 1 of 5   Max parallel: 3
 
 ## Next step
 
-Decisions D1 to D13 are answered. Wait for the owner to ask for the build, then dispatch S1, S2, S3 (wave 1).
+Wave 1 running (S1, S2, S3). On each completion: merge, test, review, then dispatch wave 2 as dependencies merge.
 
 ## Slices
 
 | ID | Title | Wave | Model | Review | Status | Slice branch | Merge SHA | Tested SHA | Tests | Notes |
 |----|-------|------|-------|--------|--------|--------------|-----------|------------|-------|-------|
-| S1 | Registry and checker | 1 | opus | R2 | todo | | | | | Contract: test_telemetry_registry |
-| S2 | Project layout | 1 | sonnet | R0 | todo | | | | | No test target |
-| S3 | Plant model | 1 | opus | R1 | todo | | | | | Contract: test_sim_model |
+| S1 | Registry and checker | 1 | opus | R2 | dispatched | claude/laughing-brahmagupta-aistuz--S1 (local) | | | | Contract: test_telemetry_registry |
+| S2 | Project layout | 1 | sonnet | R0 | dispatched | claude/laughing-brahmagupta-aistuz--S2 (local) | | | | No test target |
+| S3 | Plant model | 1 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S3 (local) | | | | Contract: test_sim_model |
 | S4 | Message builder and golden examples | 2 | opus | R2 | todo | | | | | Contract: test_telemetry_messages |
 | S5 | Device fronts | 2 | opus | R1 | todo | | | | | Contract: test_sim_devices |
 | S6 | Alarm engine | 2 | opus | R1 | todo | | | | | Contract: test_sim_alarms |
@@ -39,9 +39,10 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 ## Deferred
 
+- D-1: `.claude/checkpoint.txt` (written by the checkpoint hook) is not in `.gitignore`; no slice covers it
+
 ## Blocked
 
-- All slices: the owner has not yet asked for the build to start
 
 ## Flaky
 
@@ -58,3 +59,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-25 D10: `counter_id`. D11: third-party packages allowed. D12: alarm starting values accepted; CLAUDE.md and MONITORING sections 5 and 8 edited. D13: Notecard rules kept (owner)
 - 2026-12-25 About 11 days of outage buffer accepted (1.5 MiB at 96 bytes); MONITORING sections 1, 6, and 9 edited (owner)
 - 2026-12-26 Revision 5, aligned with PRD.md: S3 models the charger relay and the inverter-fed supply; S10 gains a controller hook; S1 and S8 gain SOC floors and bank capacity for runtime. No message changes (planner, approved by owner)
+- 2026-12-26 Build started: the owner ran implement-plan on this plan (orchestrator)
+- 2026-12-26 Integration branch is the session branch. Slice branches stay local and are not pushed; only the integration branch is pushed (orchestrator)
+- 2026-12-26 Environment: Python 3.13 in this container, no setup command, no repo toolchain file (orchestrator)
+- 2026-12-26 Python 3.9.25 is available via uv; post-merge targeted tests run on 3.9 to hold the 3.9+ rule, slice tests on 3.13 (orchestrator)
