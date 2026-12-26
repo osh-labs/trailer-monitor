@@ -15,6 +15,7 @@ Status: M1 (telemetry format and trailer simulator) is built. No firmware or clo
 | [SOURCES.md](docs/SOURCES.md) | References |
 | [TELEMETRY_PLAN.md](docs/TELEMETRY_PLAN.md) | Design of the telemetry format and trailer simulator |
 | [plans/telemetry-m1/](docs/plans/telemetry-m1/) | Implementation plan and progress for that design |
+| [plans/cloud-m2/](docs/plans/cloud-m2/) | Plan for the cloud service, dashboard, and alerts (M2). Decisions answered; not started |
 
 After cloning, enable the secret-scanning git hooks (requires Python 3.9+):
 
