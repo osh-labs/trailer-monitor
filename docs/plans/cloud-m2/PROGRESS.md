@@ -7,7 +7,7 @@ Current wave: 3 of 6   Max parallel: 3
 
 ## Next step
 
-Wait for S7, S8, S9 and the S4 review. S7 merged: dispatch S10. S8 and S9 merged: dispatch S12.
+Wait for S8, S10 and the S7 and S9 reviews. S8 merged: dispatch S12.
 
 ## Slices
 
@@ -19,10 +19,10 @@ Wait for S7, S8, S9 and the S4 review. S7 merged: dispatch S10. S8 and S9 merged
 | S4 | Ingest | 2 | opus | R2 | verified | claude/inspiring-curie-7261wx--S4 (local) | 8b3d263 | 8b3d263 | pass | Contract: test_cloud_ingest. R2 ok. S7: new boot is `device.boot_seen_s == now_s` |
 | S5 | Broker connection of the service | 2 | opus | R1 | verified | claude/inspiring-curie-7261wx--S5 (local) | ceb6910 | ceb6910 | pass | R2 ok (raised: 494 lines). S9: a matching answer must override `not_sent` (paho may deliver after reconnect). S13: `start()` raises `MqttError` if the first connect fails; retry it |
 | S6 | Web core | 2 | opus | R2 | verified | claude/inspiring-curie-7261wx--S6 (local) | 5a167a7 | 5a167a7 | pass | Contract: test_cloud_web. R2 ok. S17: exercise `serve` over a loopback socket is not covered yet. S13: `web.serve` returns a bound server; call `serve_forever()`. S8/S9: `<id>` arrives as int. S12: every POST sends a JSON object |
-| S7 | Alarm book | 3 | opus | R2 | dispatched | | | | | Contract: test_cloud_alarmbook |
+| S7 | Alarm book | 3 | opus | R2 | merged | claude/inspiring-curie-7261wx--S7 (local) | 3e2b83d | 3e2b83d | pass | Contract: test_cloud_alarmbook. R2 running. S13: create `Book` before the first `ingest.handle`; call `observe` for every fact |
 | S8 | Read side | 3 | opus | R1 | dispatched | | | | | Contract: test_cloud_api_read |
 | S9 | Requests to the trailer | 3 | opus | R2 | merged | claude/inspiring-curie-7261wx--S9 (local) | 164ffdf | 164ffdf | pass | Contract: test_cloud_api_write. R2 running. S14: refused thresholds are 422 `bad_thresholds` with `problems` |
-| S10 | Alerts | 4 | opus | R2 | todo | | | | | |
+| S10 | Alerts | 4 | opus | R2 | dispatched | | | | | |
 | S11 | Event reports and energy | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 ok (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
 | S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | todo | | | | | Contract: test_cloud_static |
 | S13 | Service and command line | 5 | opus | R2 | todo | | | | | Contract: test_cloud_service |
@@ -48,6 +48,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-2 (S11 review, for the owner; follows section 9 as written): today and open reports normally show `estimated`; days before the first total show 0 Wh `estimated`, not null; an outage strictly inside a period is not marked (totals are lifetime counters, so the energy is not lost)
 
 - D-3 (S4 review): after a counter restart, a `config` that arrives before the `status` with the new `counter_id` is lost (possible with retained delivery on subscribe). S13 or final integration: handle retained `status` before retained `config`, or wait for the next `config`
+
+- D-4 (S7, A3 as written): if an alarm raised, cleared and raised again inside one outage and is open at reconnect, its start time and value come from the first raise; no extra or missing alert
 
 ## Blocked
 
