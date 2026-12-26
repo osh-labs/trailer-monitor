@@ -1,6 +1,6 @@
 # Product Requirements
 
-Status: draft 6, 2026-12-26. All owner decisions are recorded (section 1) and the design documents match. Nothing here is built.
+Status: draft 6, 2026-12-26. All owner decisions are recorded (section 1) and the design documents match. M1 (telemetry format and trailer simulator) is built. The M2 cloud software is built and tested on simulated data on a branch. Nothing is deployed, and no release is accepted.
 
 This document states what the product must do and how each release is accepted. It does not repeat the designs. Each requirement names the document that holds the detail.
 
@@ -31,7 +31,7 @@ If this document and a design document disagree, that is an error to report, not
 | Q11 | Trailer link security | MQTT over TLS, certificates on both sides, device credential entered at the device |
 | Q12 | Release 1 relay channel | R2 (coil off = supply permitted) and one external supply relay. R1, R3, and R4 follow in release 2 |
 
-Open actions for the owner: buy the Pushover license; do the trailer survey ([DECISIONS.md](DECISIONS.md), section 3); give the go-ahead for M1.
+Open actions for the owner: buy the Pushover license; do the trailer survey ([DECISIONS.md](DECISIONS.md), section 3); deploy M2 and run its go-live checks ([DEPLOY.md](DEPLOY.md)).
 
 ## 2. Product
 
@@ -144,7 +144,7 @@ These come from the fixed constraints. They are not open for change in this docu
 | ID | Requirement | Status | Detail |
 |---|---|---|---|
 | TEL-1 | The trailer starts every connection: MQTT over TLS, with a certificate on each side. The modem needs no inbound port | D | MONITORING 8 |
-| TEL-2 | Messages are readable JSON with a schema version, at most 2,048 bytes each | D | TELEMETRY_PLAN 4, 11 |
+| TEL-2 | Messages are readable JSON with a schema version, at most 6,144 bytes each | D | TELEMETRY_PLAN 4, 11 |
 | TEL-3 | The trailer accepts three inbound messages only: live-view request, alarm levels, and mode. None changes power equipment. A mode change to or from storage does change which local charger rule applies (CHG-2) | D | TELEMETRY_PLAN 5 |
 | TEL-4 | The device credential is unique, entered at the device, and never in this repository or in a firmware image. The device can write to its own topics only | D | MONITORING 8 |
 | TEL-5 | The message format works unchanged through a Blues Notecard, if one is added later | D | TELEMETRY_PLAN 16 |
@@ -229,7 +229,7 @@ Software steps M1 to M4 need no Victron hardware and no trailer access.
 |---|---|---|
 | Survey | Trailer facts in DECISIONS 3 | Owner's time at the trailer |
 | M1 | Message format and trailer simulator. Planned: 14 slices in [plans/telemetry-m1/PLAN.md](plans/telemetry-m1/PLAN.md) | Owner's go-ahead |
-| M2 | Cloud: broker, storage, dashboard, offline alert, with simulated data. Planned: 18 slices in [plans/cloud-m2/PLAN.md](plans/cloud-m2/PLAN.md) | M1 (built); the owner's go-ahead for the build; Pushover license before it goes live |
+| M2 | Cloud: broker, storage, dashboard, offline alert, with simulated data. Built and tested on simulated data on a branch; not deployed. 18 slices in [plans/cloud-m2/PLAN.md](plans/cloud-m2/PLAN.md) | Go-live is the owner's: server, domain, Cloudflare and Pushover accounts, Pushover license ([DEPLOY.md](DEPLOY.md)) |
 | M3 | Firmware: snapshot, calculations, alarms, screen, with simulated devices | M1 |
 | M4 | Firmware link and outage buffer | M2, M3 |
 | M5 | SmartShunt and Orion on the bench | Hardware; a tagged release of the VE.Direct library with SmartShunt and Orion XS support. That work is on an unmerged branch and is not yet tested on hardware |
@@ -253,8 +253,9 @@ The full list is in [VISION.md](VISION.md), section 7. The ones most likely to c
 
 ## 9. Small errors found in the documents
 
-Found during this review. One remains.
+Found during reviews. Both are corrected.
 
 | Where | Error |
 |---|---|
-| README.md | The document table does not list TELEMETRY_PLAN.md. Slice S2 of the M1 plan adds it |
+| README.md | The document table does not list TELEMETRY_PLAN.md. Slice S2 of the M1 plan adds it. Corrected |
+| MONITORING.md, section 8 | An emergency message was said to repeat "at most 50 times and for at most 3 hours". With a 60 s repeat, 50 repeats last 50 minutes. Corrected to the decided values (repeat every 60 s, expire after 3,000 s) |
