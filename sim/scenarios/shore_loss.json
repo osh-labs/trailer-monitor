@@ -1,0 +1,18 @@
+{
+  "name": "shore_loss",
+  "seed": 14,
+  "start_utc": "2027-01-15T08:00:00Z",
+  "duration_s": 7200,
+  "config": {"mode": "storage", "inputs": {"shore": true, "charger_relay": false}},
+  "actions": [
+    {"at": 1200, "do": "shore", "on": false},
+    {"at": 2400, "do": "shore", "on": true},
+    {"at": 3600, "do": "mode", "mode": "event"},
+    {"at": 4200, "do": "shore", "on": false},
+    {"at": 5400, "do": "shore", "on": true}
+  ],
+  "expect": [
+    "shore_lost 60 s after the loss in storage, cleared on return",
+    "no shore_lost in event mode"
+  ]
+}

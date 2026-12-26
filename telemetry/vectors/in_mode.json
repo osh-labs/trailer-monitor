@@ -1,0 +1,12 @@
+{
+ "kind": "in_mode",
+ "record": {
+  "v": 1,
+  "message": "in_mode",
+  "request": 7003,
+  "time": 1800033660,
+  "expires": 1800033960,
+  "mode": "storage"
+ },
+ "text": "{\"v\":1,\"message\":\"in_mode\",\"request\":7003,\"time\":\"2027-01-15T17:21:00Z\",\"expires\":\"2027-01-15T17:26:00Z\",\"mode\":\"storage\"}"
+}

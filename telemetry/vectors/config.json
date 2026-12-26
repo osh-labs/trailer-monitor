@@ -1,0 +1,80 @@
+{
+ "kind": "config",
+ "record": {
+  "v": 1,
+  "message": "config",
+  "boot": 42,
+  "time": 1800033660,
+  "time_uncertain": false,
+  "uptime_s": 1092660,
+  "revision": 3,
+  "request": 7001,
+  "result": "applied",
+  "rejected": {},
+  "reserve_target_pct": 800,
+  "thresholds": {
+   "battery_low": {
+    "raise": 400,
+    "clear": 450,
+    "delay_s": 300
+   },
+   "battery_critical": {
+    "raise": 250,
+    "clear": 300,
+    "delay_s": 60
+   },
+   "low_voltage": {
+    "raise": 12000,
+    "clear": 12800,
+    "delay_s": 60
+   },
+   "runtime_short": {
+    "raise": 120,
+    "clear": 180,
+    "delay_s": 600
+   },
+   "battery_cold": {
+    "raise": 5,
+    "clear": 7,
+    "delay_s": 60
+   },
+   "battery_hot": {
+    "raise": 45,
+    "clear": 42,
+    "delay_s": 60
+   },
+   "enclosure_hot": {
+    "raise": 400,
+    "clear": 370,
+    "delay_s": 60
+   },
+   "shunt_lost": {
+    "raise": 60,
+    "clear": 60
+   },
+   "orion_lost": {
+    "raise": 60,
+    "clear": 60
+   },
+   "solar_lost": {
+    "raise": 60,
+    "clear": 60
+   },
+   "no_solar": {
+    "raise": 100
+   },
+   "soc_not_synced": {
+    "raise": 14
+   },
+   "shore_lost": {
+    "raise": 60
+   },
+   "reserve_low": {
+    "raise": 100,
+    "clear": 50,
+    "delay_s": 300
+   }
+  }
+ },
+ "text": "{\"v\":1,\"message\":\"config\",\"boot\":42,\"time\":\"2027-01-15T17:21:00Z\",\"time_uncertain\":false,\"uptime_s\":1092660,\"revision\":3,\"request\":7001,\"result\":\"applied\",\"rejected\":{},\"reserve_target_pct\":80.0,\"thresholds\":{\"battery_low\":{\"raise\":40.0,\"clear\":45.0,\"delay_s\":300},\"battery_critical\":{\"raise\":25.0,\"clear\":30.0,\"delay_s\":60},\"low_voltage\":{\"raise\":12.000,\"clear\":12.800,\"delay_s\":60},\"runtime_short\":{\"raise\":120,\"clear\":180,\"delay_s\":600},\"battery_cold\":{\"raise\":5,\"clear\":7,\"delay_s\":60},\"battery_hot\":{\"raise\":45,\"clear\":42,\"delay_s\":60},\"enclosure_hot\":{\"raise\":40.0,\"clear\":37.0,\"delay_s\":60},\"shunt_lost\":{\"raise\":60,\"clear\":60},\"orion_lost\":{\"raise\":60,\"clear\":60},\"solar_lost\":{\"raise\":60,\"clear\":60},\"no_solar\":{\"raise\":100},\"soc_not_synced\":{\"raise\":14},\"shore_lost\":{\"raise\":60},\"reserve_low\":{\"raise\":10.0,\"clear\":5.0,\"delay_s\":300}}}"
+}

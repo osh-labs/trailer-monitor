@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+*.env
 secrets.*
 *_secrets.*
 *.pem
@@ -13,4 +14,9 @@ __pycache__/
 *.bin
 *.elf
 *.uf2
+.claude/checkpoint.txt
+# Simulator output
+out/
+
+# Snapshot written by the checkpoint hook
 .claude/checkpoint.txt

@@ -1,0 +1,31 @@
+{
+  "name": "pack_offline",
+  "seed": 1,
+  "start_utc": "2027-01-15T00:00:00Z",
+  "duration_s": 28800,
+  "config": {"mode": "event", "plant": {"start_soc_ppm": 900000}, "inputs": {"solar_connected": false}},
+  "actions": [
+    {"at": 0, "do": "inverter", "on": true},
+    {"at": 1800, "do": "ac_load", "w": 600},
+    {"at": 3600, "do": "ac_load", "w": 0},
+    {"at": 5400, "do": "ac_load", "w": 600},
+    {"at": 7200, "do": "ac_load", "w": 0},
+    {"at": 9000, "do": "ac_load", "w": 600},
+    {"at": 10800, "do": "ac_load", "w": 0},
+    {"at": 12600, "do": "ac_load", "w": 600},
+    {"at": 14400, "do": "ac_load", "w": 0},
+    {"at": 15300, "do": "packs_online", "count": 3},
+    {"at": 16200, "do": "ac_load", "w": 600},
+    {"at": 18000, "do": "ac_load", "w": 0},
+    {"at": 19800, "do": "ac_load", "w": 600},
+    {"at": 21600, "do": "ac_load", "w": 0},
+    {"at": 23400, "do": "ac_load", "w": 600},
+    {"at": 25200, "do": "ac_load", "w": 0},
+    {"at": 27000, "do": "ac_load", "w": 600}
+  ],
+  "expect": [
+    "the mean voltage drop per amp is larger after a pack is offline",
+    "shunt SOC stays optimistic",
+    "no pack_offline alarm"
+  ]
+}

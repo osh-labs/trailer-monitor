@@ -2,7 +2,7 @@
 
 Monitoring and control for the SEM trailer battery and power system.
 
-Status: planning. No project code yet.
+Status: M1 (telemetry format and trailer simulator) is built. No firmware or cloud code yet.
 
 | Document | Contents |
 |---|---|
@@ -13,6 +13,8 @@ Status: planning. No project code yet.
 | [MONITORING.md](docs/MONITORING.md) | Phase 2: data, alarms, cloud, firmware, build order |
 | [CONTROL.md](docs/CONTROL.md) | Phase 3: interlock, relays, remote rules, heater, storage reserve |
 | [SOURCES.md](docs/SOURCES.md) | References |
+| [TELEMETRY_PLAN.md](docs/TELEMETRY_PLAN.md) | Design of the telemetry format and trailer simulator |
+| [plans/telemetry-m1/](docs/plans/telemetry-m1/) | Implementation plan and progress for that design |
 
 After cloning, enable the secret-scanning git hooks (requires Python 3.9+):
 
