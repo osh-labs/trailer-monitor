@@ -4,8 +4,10 @@ Run: python3 -m unittest tests.test_sim_mqtt_sink
 """
 import os
 import re
+import socket
 import ssl
 import sys
+import traceback
 import types
 import unittest
 from unittest import mock
@@ -178,6 +180,28 @@ class ConnectTest(unittest.TestCase):
         client = FakeClient(fail={"connect": ConnectionRefusedError("refused")})
         with self.assertRaisesRegex(MqttSinkError, "cannot connect"):
             MqttSink(SETTINGS, client)
+
+    def test_errors_never_name_the_host(self):
+        text = "certificate is not valid for '%s'" % HOST
+        cases = [("connect", kind(1, text), part) for kind, part in (
+            (ssl.SSLCertVerificationError, "failed verification"),
+            (ssl.SSLError, "handshake"),
+            (socket.gaierror, "resolved"),
+            (socket.timeout, "timed out"),
+            (ConnectionRefusedError, "refused"),
+            (OSError, "network error"),
+            (ValueError, "network error"))]
+        cases.append(("connect", UnicodeError(text), "resolved"))
+        cases.append(("tls_set", OSError(1, text), "TLS files"))
+        for step, error, part in cases:
+            with self.subTest(step=step, error=type(error).__name__):
+                with self.assertRaisesRegex(MqttSinkError, part) as caught:
+                    MqttSink(SETTINGS, FakeClient(fail={step: error}))
+                shown = "".join(traceback.format_exception(
+                    MqttSinkError, caught.exception,
+                    caught.exception.__traceback__))
+                self.assertNotIn(HOST, str(caught.exception))
+                self.assertNotIn(HOST, shown)
 
     def test_refused_or_silent_broker(self):
         for answer, text in ((Reason(True), "Not authorized"),

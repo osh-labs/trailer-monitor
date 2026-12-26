@@ -5,6 +5,7 @@ setting turns off TLS or the check of the broker's certificate.
 """
 import collections
 import re
+import socket
 import ssl
 import threading
 
@@ -32,6 +33,26 @@ def _paho_client(client_id):
             "the MQTT sink needs paho-mqtt: "
             "python3 -m pip install -r requirements.txt") from None
     return paho.Client(paho.CallbackAPIVersion.VERSION2, client_id=client_id)
+
+
+def _connect_problem(error):
+    """Return fixed text for a failed connection.
+
+    The error's own text can name the broker's host, which must not reach logs
+    or this public repository, so it is never used.
+    """
+    if isinstance(error, ssl.SSLCertVerificationError):
+        return ("its certificate failed verification; check TM_MQTT_CA and "
+                "that the certificate names TM_MQTT_HOST")
+    if isinstance(error, ssl.SSLError):
+        return "the TLS handshake failed"
+    if isinstance(error, (socket.gaierror, UnicodeError)):
+        return "the name in TM_MQTT_HOST could not be resolved"
+    if isinstance(error, socket.timeout):
+        return "it timed out"
+    if isinstance(error, ConnectionRefusedError):
+        return "connection refused; check TM_MQTT_PORT"
+    return "network error"
 
 
 def _read(settings):
@@ -87,15 +108,15 @@ class MqttSink:
         try:
             client.tls_set(ca_certs=ca, certfile=cert, keyfile=private,
                            cert_reqs=ssl.CERT_REQUIRED)
-        except (OSError, ValueError) as e:
+        except (OSError, ValueError):
             raise MqttSinkError(
                 "cannot load the TLS files named by TM_MQTT_CA, TM_MQTT_CERT, "
-                "and TM_MQTT_CERT_PRIVATE: %s" % e) from e
+                "and TM_MQTT_CERT_PRIVATE") from None
         try:
             client.connect(host, port, keepalive=KEEPALIVE_S)
         except (OSError, ValueError) as e:
-            raise MqttSinkError(
-                "cannot connect to the MQTT broker: %s" % e) from e
+            raise MqttSinkError("cannot connect to the MQTT broker: "
+                                + _connect_problem(e)) from None
         client.loop_start()
         with self._changed:
             self._changed.wait_for(lambda: self._accepted is not None, WAIT_S)
