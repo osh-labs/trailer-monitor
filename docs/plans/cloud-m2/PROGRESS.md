@@ -3,11 +3,11 @@
 Plan: docs/plans/cloud-m2/PLAN.md
 Integration branch: claude/inspiring-curie-7261wx   Base: main
 Updated: 2026-12-26 by orchestrator
-Current wave: 5 and 6 of 6   Max parallel: 3
+Current wave: 6 of 6   Max parallel: 3
 
 ## Next step
 
-Wait for S14 and the S12 and S16 reviews. Then S18, then final integration (include the browser check at 360 px and 1,280 px).
+Wait for S18, the S12 follow-up fix and the S14 review. Then final integration (D-15, browser check at 360 px and 1,280 px, Integration notes, full suite).
 
 ## Slices
 
@@ -26,11 +26,11 @@ Wait for S14 and the S12 and S16 reviews. Then S18, then final integration (incl
 | S11 | Event reports and energy | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 ok (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
 | S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S12 (local) | a96015e | a96015e | pass | Contract: test_cloud_static. R2 ok (raised: 933 lines). Phone width not checked in a browser: check at final integration |
 | S13 | Service and command line | 5 | opus | R2 | verified | claude/inspiring-curie-7261wx--S13 (local) | ebdba3d | ebdba3d | pass | Contract: test_cloud_service. R2 ok; D-1, D-3, D-8, D-9 resolved. `serve --clock data` is web only; `serve` without a broker host starts and shows `broker_down` |
-| S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | dispatched | | | | | |
+| S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | merged | claude/inspiring-curie-7261wx--S14 (local) | 98692a8 | 98692a8 | pass | R2 running (raised: 830 lines). Views not yet run in a browser |
 | S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
 | S16 | Deployment files, broker test, runbook | 6 | opus | R2 | verified | claude/inspiring-curie-7261wx--S16 (local) | 5ca2707 | 5ca2707 | pass | 3.13 and 3.9, broker test ran; R2 ok. Added `use_username_as_clientid true` beyond the plan |
 | S17 | End-to-end tests with the simulator | 6 | opus | R1 | verified | claude/inspiring-curie-7261wx--S17 (local) | c6ad345 | c6ad345 | pass | 3.13 and 3.9; R1 ok. By P3 an unacknowledged offline alert also repeats as an emergency after 1,800 s |
-| S18 | Documents | 6 | sonnet | R0 | todo | | | | | Uses the answers under Decisions |
+| S18 | Documents | 6 | sonnet | R0 | dispatched | | | | | Uses the answers under Decisions |
 
 Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank.
 
