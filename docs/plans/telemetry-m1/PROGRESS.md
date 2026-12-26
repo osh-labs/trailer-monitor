@@ -7,7 +7,7 @@ Current wave: 2 of 5   Max parallel: 3
 
 ## Next step
 
-S4 and S8 running; S6 R2 review running.
+S4 and S8 running; S6 fix running.
 
 ## Slices
 
@@ -18,7 +18,7 @@ S4 and S8 running; S6 R2 review running.
 | S3 | Plant model | 1 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S3 (local) | 6fa8087 | 6fa8087 | pass | Contract: test_sim_model. 542-line diff; R2 pass |
 | S4 | Message builder and golden examples | 2 | opus | R2 | dispatched | claude/laughing-brahmagupta-aistuz--S4 (local) | | | | Contract: test_telemetry_messages |
 | S5 | Device fronts | 2 | opus | R1 | verified | claude/laughing-brahmagupta-aistuz--S5 (local) | 73f2f24 | 73f2f24 | pass | Contract: test_sim_devices. R1 pass |
-| S6 | Alarm engine | 2 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S6 (local) | 26404e8 | 26404e8 | pass | Contract: test_sim_alarms. 637-line diff; R2 review running |
+| S6 | Alarm engine | 2 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S6 (local) | 26404e8 | 26404e8 | pass | Contract: test_sim_alarms. 637-line diff; R2 blocking: runtime -1 treated as short; fix sent to slice agent |
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | todo | | | | | |
 | S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S8 (local) | | | | Contract: test_sim_twin |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | todo | | | | | Contract: test_sim_link |
@@ -38,6 +38,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - [ ] PR opened or updated (only when the owner asks)
 
 ## Deferred
+
+- D-6: S7 reference document should state the alarm `delay_s` limit of 3600; `solar_lost` raises at 75 to 80 s, over the documented 60 s; `soc_not_synced` is minutes in events and days in `config`
 
 - D-5: docs/MONITORING.md still says device fault level is "By fault"; the PLAN.md status line still says not started
 
