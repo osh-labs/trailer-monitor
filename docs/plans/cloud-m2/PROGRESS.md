@@ -20,7 +20,7 @@ Wait for S10, S12 and the S7 and S8 reviews. Then wave 5: S13, S14 (S15 done).
 | S5 | Broker connection of the service | 2 | opus | R1 | verified | claude/inspiring-curie-7261wx--S5 (local) | ceb6910 | ceb6910 | pass | R2 ok (raised: 494 lines). S9: a matching answer must override `not_sent` (paho may deliver after reconnect). S13: `start()` raises `MqttError` if the first connect fails; retry it |
 | S6 | Web core | 2 | opus | R2 | verified | claude/inspiring-curie-7261wx--S6 (local) | 5a167a7 | 5a167a7 | pass | Contract: test_cloud_web. R2 ok. S17: exercise `serve` over a loopback socket is not covered yet. S13: `web.serve` returns a bound server; call `serve_forever()`. S8/S9: `<id>` arrives as int. S12: every POST sends a JSON object |
 | S7 | Alarm book | 3 | opus | R2 | verified | claude/inspiring-curie-7261wx--S7 (local) | 3e2b83d | 3e2b83d | pass | Contract: test_cloud_alarmbook. R2 ok. S13: create `Book` before the first `ingest.handle`; call `observe` for every fact |
-| S8 | Read side | 3 | opus | R1 | merged | claude/inspiring-curie-7261wx--S8 (local) | a000838 | a000838 | pass | Contract: test_cloud_api_read. R2 ok (raised: 856 lines); one defect (`status_age_s` with uncertain clock) sent back to S8 |
+| S8 | Read side | 3 | opus | R1 | verified | claude/inspiring-curie-7261wx--S8 (local) | 9d63515 | 9d63515 | pass | Contract: test_cloud_api_read. R2 ok (raised: 856 lines); `status_age_s` defect fixed, 9d63515 |
 | S9 | Requests to the trailer | 3 | opus | R2 | verified | claude/inspiring-curie-7261wx--S9 (local) | 164ffdf | 164ffdf | pass | Contract: test_cloud_api_write. R2 ok. S14: refused thresholds are 422 `bad_thresholds` with `problems` |
 | S10 | Alerts | 4 | opus | R2 | dispatched | | | | | |
 | S11 | Event reports and energy | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 ok (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
@@ -58,6 +58,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-8 (S7 review, for S13): `Core.handle` must run ingest and `observe` inside one `db.write`, and restore `Book._boot` after a rollback
 
 - D-9 (S8 review, for S13): web reads take no lock; give them their own connection or run them inside `db.write` (see D-1)
+
+- D-10 (S8 fix): `/api/health` picks the newest minute record by `time_s`, so a record stamped ahead by an uncertain clock stays newest until real time passes it. Device `age_s` is the device counter; read it with `status_age_s` (S12)
 
 ## Blocked
 
