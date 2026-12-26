@@ -95,6 +95,7 @@ th, td {
   border: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: break-word; /* a column is as wide as its longest word */
 }
 th { font-weight: 600; }
 

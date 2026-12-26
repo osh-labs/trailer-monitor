@@ -201,7 +201,8 @@ Set up the login before the tunnel, so that the dashboard is never open.
    systemctl status cloudflared
    ```
 
-7. After the service runs, open the dashboard in a private browser window. The Cloudflare login must appear first. An address that is not on the list must not get in.
+7. When the tunnel runs, delete the account-level file that `cloudflared tunnel login` left on the server, by default `~/.cloudflared/cert.pem` of the user that ran it. It can create and delete tunnels in the Cloudflare account. The running tunnel needs only its own private file [V]. To manage tunnels later, log in again and delete the file again.
+8. After the service runs, open the dashboard in a private browser window. The Cloudflare login must appear first. An address that is not on the list must not get in.
 
 ## 7. Pushover and the phone
 
