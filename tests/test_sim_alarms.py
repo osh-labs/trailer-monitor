@@ -72,6 +72,23 @@ class LevelAlarmTest(unittest.TestCase):
         self.assertEqual(len(rig.run(1, soc_pct=390)), 1)
 
 
+class NoLoadTest(unittest.TestCase):
+    def test_no_load_never_raises(self):
+        rig = Rig("runtime_short")
+        self.assertEqual(rig.run(2000, runtime_15_min=-1), [])
+        rig.run(600, runtime_15_min=60)
+        self.assertEqual(rig.run(1, runtime_15_min=-1), [])
+        self.assertEqual(rig.run(600, runtime_15_min=60), [])  # the delay started again
+
+    def test_no_load_clears(self):
+        rig = Rig("runtime_short")
+        self.assertEqual(len(rig.run(601, runtime_15_min=0)), 1)
+        self.assertEqual(rig.run(5, runtime_15_min=-1), [
+            {"event_name": "alarm_cleared", "alarm": "runtime_short", "level": "warning",
+             "value": -1, "active_s": 1}])
+        self.assertEqual(rig.engine.active(), {})
+
+
 class NotValidTest(unittest.TestCase):
     def test_none_raises_nothing_and_clears_nothing(self):
         for name, case in LEVEL_CASES.items():
