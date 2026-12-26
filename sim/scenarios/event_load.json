@@ -1,0 +1,25 @@
+{
+  "name": "event_load",
+  "seed": 12,
+  "start_utc": "2027-01-15T18:00:00Z",
+  "duration_s": 28800,
+  "config": {"mode": "event", "plant": {"start_soc_ppm": 820000}, "inputs": {"charger_relay": false}},
+  "actions": [
+    {"at": 0, "do": "inverter", "on": true},
+    {"at": 0, "do": "ac_load", "w": 400},
+    {"at": 1800, "do": "ac_load", "w": 900},
+    {"at": 2100, "do": "ac_load", "w": 400},
+    {"at": 5400, "do": "ac_load", "w": 900},
+    {"at": 5700, "do": "ac_load", "w": 400},
+    {"at": 9000, "do": "ac_load", "w": 600},
+    {"at": 12600, "do": "ac_load", "w": 900},
+    {"at": 14100, "do": "ac_load", "w": 400},
+    {"at": 23400, "do": "ac_load", "w": 900},
+    {"at": 23700, "do": "ac_load", "w": 400}
+  ],
+  "expect": [
+    "battery_low raised once",
+    "the battery_a minimum shows each 900 W peak",
+    "runtime_short raises and clears"
+  ]
+}
