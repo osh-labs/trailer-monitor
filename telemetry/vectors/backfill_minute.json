@@ -1,0 +1,83 @@
+{
+ "kind": "backfill_minute",
+ "record": {
+  "v": 1,
+  "message": "backfill_minute",
+  "boot": 42,
+  "seq": 18211,
+  "time": 1800033660,
+  "time_uncertain": false,
+  "uptime_s": 1092660,
+  "mode": "event",
+  "window_s": 60,
+  "shunt": {
+   "state": "online",
+   "coverage_pct": 100,
+   "battery_v": {
+    "avg": 13012,
+    "min": 12870,
+    "max": 13094
+   },
+   "battery_a": {
+    "avg": -3890,
+    "min": -8410,
+    "max": -1220
+   },
+   "soc_pct": 873,
+   "battery_temp_c": 18
+  },
+  "orion": {
+   "state": "online",
+   "coverage_pct": 100,
+   "orion_in_v": {
+    "avg": 2,
+    "min": 0,
+    "max": 4
+   },
+   "orion_in_a": {
+    "max": 0
+   },
+   "orion_out_a": {
+    "avg": 0,
+    "min": 0,
+    "max": 0
+   },
+   "orion_state": 0
+  },
+  "solar": {
+   "state": "online",
+   "coverage_pct": 100,
+   "pv_w": {
+    "avg": 412,
+    "min": 380,
+    "max": 436
+   },
+   "solar_a": {
+    "avg": 3110
+   },
+   "solar_state": 2
+  },
+  "plc": {
+   "plc_v": {
+    "avg": 1299,
+    "min": 1285,
+    "max": 1307
+   },
+   "enclosure_temp_c": 29
+  },
+  "inputs": {
+   "ac_on": true,
+   "inverter_cmd": true
+  },
+  "derived": {
+   "load_a": {
+    "avg": 7000,
+    "min": 4210,
+    "max": 11530
+   }
+  },
+  "alarms": {},
+  "not_valid": {}
+ },
+ "text": "{\"v\":1,\"message\":\"backfill_minute\",\"boot\":42,\"seq\":18211,\"time\":\"2027-01-15T17:21:00Z\",\"time_uncertain\":false,\"uptime_s\":1092660,\"mode\":\"event\",\"window_s\":60,\"shunt\":{\"state\":\"online\",\"coverage_pct\":100,\"battery_v\":{\"avg\":13.012,\"min\":12.870,\"max\":13.094},\"battery_a\":{\"avg\":-38.90,\"min\":-84.10,\"max\":-12.20},\"soc_pct\":87.3,\"battery_temp_c\":18},\"orion\":{\"state\":\"online\",\"coverage_pct\":100,\"orion_in_v\":{\"avg\":0.02,\"min\":0.00,\"max\":0.04},\"orion_in_a\":{\"max\":0.0},\"orion_out_a\":{\"avg\":0.00,\"min\":0.00,\"max\":0.00},\"orion_state\":0},\"solar\":{\"state\":\"online\",\"coverage_pct\":100,\"pv_w\":{\"avg\":412,\"min\":380,\"max\":436},\"solar_a\":{\"avg\":31.10},\"solar_state\":2},\"plc\":{\"plc_v\":{\"avg\":12.99,\"min\":12.85,\"max\":13.07},\"enclosure_temp_c\":29},\"inputs\":{\"ac_on\":true,\"inverter_cmd\":true},\"derived\":{\"load_a\":{\"avg\":70.00,\"min\":42.10,\"max\":115.30}},\"alarms\":{},\"not_valid\":{}}"
+}

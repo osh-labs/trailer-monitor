@@ -1,0 +1,18 @@
+{
+ "kind": "in_thresholds",
+ "record": {
+  "v": 1,
+  "message": "in_thresholds",
+  "request": 7001,
+  "time": 1800033660,
+  "expires": 1800033960,
+  "thresholds": {
+   "battery_low": {
+    "raise": 350,
+    "clear": 400,
+    "delay_s": 300
+   }
+  }
+ },
+ "text": "{\"v\":1,\"message\":\"in_thresholds\",\"request\":7001,\"time\":\"2027-01-15T17:21:00Z\",\"expires\":\"2027-01-15T17:26:00Z\",\"thresholds\":{\"battery_low\":{\"raise\":35.0,\"clear\":40.0,\"delay_s\":300}}}"
+}

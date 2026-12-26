@@ -1,0 +1,18 @@
+{
+ "kind": "event",
+ "record": {
+  "v": 1,
+  "message": "event",
+  "boot": 42,
+  "seq": 18212,
+  "time": 1800033660,
+  "time_uncertain": false,
+  "uptime_s": 1092660,
+  "event_name": "alarm_raised",
+  "alarm": "battery_low",
+  "level": "warning",
+  "value": 399,
+  "threshold": 400
+ },
+ "text": "{\"v\":1,\"message\":\"event\",\"boot\":42,\"seq\":18212,\"time\":\"2027-01-15T17:21:00Z\",\"time_uncertain\":false,\"uptime_s\":1092660,\"event_name\":\"alarm_raised\",\"alarm\":\"battery_low\",\"level\":\"warning\",\"value\":39.9,\"threshold\":40.0}"
+}
