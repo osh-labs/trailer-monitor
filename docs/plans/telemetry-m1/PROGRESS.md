@@ -15,7 +15,7 @@ Wave 1 running (S1, S2, S3). On each completion: merge, test, review, then dispa
 |----|-------|------|-------|--------|--------|--------------|-----------|------------|-------|-------|
 | S1 | Registry and checker | 1 | opus | R2 | dispatched | claude/laughing-brahmagupta-aistuz--S1 (local) | | | | Contract: test_telemetry_registry |
 | S2 | Project layout | 1 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S2 (local) | 5cfe31e | 5cfe31e | pass | No test target; acceptance 4/4 |
-| S3 | Plant model | 1 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S3 (local) | | | | Contract: test_sim_model |
+| S3 | Plant model | 1 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S3 (local) | 6fa8087 | 6fa8087 | pass | Contract: test_sim_model. 542-line diff; R2 review running |
 | S4 | Message builder and golden examples | 2 | opus | R2 | todo | | | | | Contract: test_telemetry_messages |
 | S5 | Device fronts | 2 | opus | R1 | todo | | | | | Contract: test_sim_devices |
 | S6 | Alarm engine | 2 | opus | R1 | todo | | | | | Contract: test_sim_alarms |
@@ -63,3 +63,4 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-26 Integration branch is the session branch. Slice branches stay local and are not pushed; only the integration branch is pushed (orchestrator)
 - 2026-12-26 Environment: Python 3.13 in this container, no setup command, no repo toolchain file (orchestrator)
 - 2026-12-26 Python 3.9.25 is available via uv; post-merge targeted tests run on 3.9 to hold the 3.9+ rule, slice tests on 3.13 (orchestrator)
+- 2026-12-26 S3 review raised from R1 to R2: diff is 542 lines, over the 400-line trigger; runs on Opus (orchestrator)
