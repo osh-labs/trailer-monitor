@@ -1,6 +1,6 @@
 # PLAN: telemetry format and trailer simulator (M1)
 
-Status: revision 6 (aligned with docs/PRD.md on 2026-12-26). The owner answered decisions D1 to D13 on 2026-12-25 and D14 to D16 on 2026-12-26 (DESIGN section 14). Not started: do not dispatch any slice until the owner asks for the build.
+Status: revision 7 (aligned with docs/PRD.md on 2026-12-26). The owner answered decisions D1 to D13 on 2026-12-25 and D14 to D17 on 2026-12-26 (DESIGN section 14). Not started: do not dispatch any slice until the owner asks for the build.
 
 - Design: [docs/TELEMETRY_PLAN.md](../../TELEMETRY_PLAN.md), called DESIGN below. Section numbers refer to it.
 - Integration branch: set by the planner when the owner asks for the build. Base: `main`.
@@ -96,7 +96,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Files: `telemetry/messages.py`, `telemetry/vectors/*.json` (one per example in section 12), `tests/test_telemetry_messages.py`
 - Interfaces:
   - Consumes: `registry.load()`.
-  - Exposes: `KINDS = ("minute","status","live","event","config","backfill_minute","backfill_event","in_live","in_thresholds","in_mode")`, each also the value of `message`; `build(kind, record: dict) -> str` (JSON text, no whitespace, names in the order of DESIGN section 12, fixed decimals written from integers); `parse(kind, text: str) -> dict` (record form; unknown names collected under `"_unknown"`, never an error); `check(kind, record) -> list[str]`; `topic(label, kind) -> str`; `reduce(record) -> dict` (a `minute` record cut to the backfill field set, with `battery_temp_c` and `enclosure_temp_c` rounded to whole degrees and `battery_a` values limited to +/-32767); `LIMIT = 2048`.
+  - Exposes: `KINDS = ("minute","status","live","event","config","backfill_minute","backfill_event","in_live","in_thresholds","in_mode")`, each also the value of `message`; `build(kind, record: dict) -> str` (JSON text, no whitespace, names in the order of DESIGN section 12, fixed decimals written from integers); `parse(kind, text: str) -> dict` (record form; unknown names collected under `"_unknown"`, never an error); `check(kind, record) -> list[str]`; `topic(label, kind) -> str`; `reduce(record) -> dict` (a `minute` record cut to the backfill field set, with `battery_temp_c` and `enclosure_temp_c` rounded to whole degrees and `battery_a` values limited to +/-32767); `LIMIT = 6144`.
   - `build` raises `ValueError` if a value is `None` without a `not_valid` entry, or has a `not_valid` entry of state `never` and is not `None`.
   - Golden file: `{"kind": ..., "record": {...}, "text": "..."}`.
 - Depends on: S1
@@ -107,7 +107,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: `tests/test_telemetry_messages.py`
 - Acceptance:
   - `python3 -m unittest tests.test_telemetry_messages` -> OK
-  - Tests prove: each golden record builds to its `text` and parses back to its `record`; text lengths are 1004 (`minute`), 1411 (`status`), 355 (`live`), 217 (`event`), 846 (`config`), 861 (`backfill_minute`), 105 (`in_live`), 182 (`in_thresholds`), 122 (`in_mode`); every text is valid for `json.loads`; a message with an added unknown name parses to the same known content; an unavailable `soc_pct` builds as `null` and never as `0`; a valid 0 and a `false` are written, not omitted; no built text contains `[`; `build` refuses a record whose `message` is not its kind; `parse` returns `None`, not 0, for a missing value; `13012` with 3 decimals builds as `13.012` and `-5` with 2 decimals as `-0.05`; `check` rejects each field one step outside its range; no golden text exceeds `LIMIT`.
+  - Tests prove: each golden record builds to its `text` and parses back to its `record`; text lengths are 1004 (`minute`), 1411 (`status`), 355 (`live`), 217 (`event`), 846 (`config`), 861 (`backfill_minute`), 105 (`in_live`), 182 (`in_thresholds`), 122 (`in_mode`); every text is valid for `json.loads`; a message with an added unknown name parses to the same known content; an unavailable `soc_pct` builds as `null` and never as `0`; a valid 0 and a `false` are written, not omitted; no built text contains `[`; `build` refuses a record whose `message` is not its kind; `parse` returns `None`, not 0, for a missing value; `13012` with 3 decimals builds as `13.012` and `-5` with 2 decimals as `-0.05`; `check` rejects each field one step outside its range; no golden text exceeds `LIMIT`; a worst-case `status` (all three devices stale, every alarm active) builds, passes `check`, and does not exceed `LIMIT`.
 - Out of scope: MQTT, the binary outage record (firmware, M4).
 
 ## S5. Device fronts
@@ -261,7 +261,7 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 - Contract tests: none
 - Acceptance:
   - `python3 -m unittest tests.test_sim_scn_power` -> OK
-  - Tests prove: `normal_day` gives 1,440 `minute` and 288 interval `status`, no alarm events, and no message over 2,048 bytes; `event_load` raises `battery_low` once and the lowest `battery_a` minimum is within 5% of the scripted peak; `storage_topup` enters storage by a `mode_request` and shows `mode_changed` with `source` `remote`, has `window_s` 300 on every `minute` after that, `orion_out_a` averages above 30.00 A in the records during the scripted `charger_relay` charge and 0 outside it, and totals that never decrease; `shore_loss` raises `shore_lost` between 60 and 70 s after AC loss in storage and never in event mode.
+  - Tests prove: `normal_day` gives 1,440 `minute` and 288 interval `status`, no alarm events, and no message over 6,144 bytes; `event_load` raises `battery_low` once and the lowest `battery_a` minimum is within 5% of the scripted peak; `storage_topup` enters storage by a `mode_request` and shows `mode_changed` with `source` `remote`, has `window_s` 300 on every `minute` after that, `orion_out_a` averages above 30.00 A in the records during the scripted `charger_relay` charge and 0 outside it, and totals that never decrease; `shore_loss` raises `shore_lost` between 60 and 70 s after AC loss in storage and never in event mode.
 - Out of scope: changes to `sim/*.py`. If a check cannot pass without one, report blocked.
 
 ## S13. Scenarios: LTE outage with backfill, restart, clock not set
@@ -311,6 +311,6 @@ A record is a Python `dict` with the same names and nesting as the JSON message 
 | CLAUDE.md | None | No slice changed it. The planner updated "Project commands" on 2026-12-25 with the owner's approval |
 | `requirements.txt` | S2 creates; S11 uses | One pinned package. `python3 -m unittest tests.test_sim_mqtt_sink` passes without it installed |
 | Public repository | All | `python3 scripts/secret_guard.py all` exits 0; no real hostname, label, or location in scenarios, golden files, or examples |
-| Size limit | S4, S9, S12 to S14 | Largest message over all scenarios is at most 2,048 bytes |
+| Size limit | S4, S9, S12 to S14 | Largest message over all scenarios is at most 6,144 bytes |
 | Notecard rules | S1, S4, S8, S9 | Over the `smoke` run: every message has `message` equal to its topic's message name, no message contains an array, and no top-level name is in `reserved_names` |
 | Final | All | `FULL_SUITE_OK=1 python3 -m unittest discover tests 2>&1 \| tail -n 40` once; one re-run after fixes at most |

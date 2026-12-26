@@ -1,10 +1,10 @@
 # Telemetry Format and Simulator Plan (step M1)
 
-Status: revision 6. The owner answered every decision on 2026-12-25 and 2026-12-26 (section 14). Nothing here is built. No code is written until the owner asks for the build to start.
+Status: revision 7. The owner answered every decision on 2026-12-25 and 2026-12-26 (section 14). Nothing here is built. No code is written until the owner asks for the build to start.
 
 Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual. Items in section 14 are decided. Other details in sections 4 to 12 are [P].
 
-Revision 2 replaced the binary encoding of revision 1 with readable JSON, at the owner's request. Revision 3 added four format rules so the same messages can travel through a Blues Notecard later (section 16). Revision 4 records the owner's decisions: a 96-byte outage record, a third inbound message that sets the mode, and third-party packages allowed. Revision 5 (2026-12-26) aligns the plan with [PRD.md](PRD.md): the simulated plant gains the charger relay and a controller hook, and runtime gets its SOC floor. No message, name, or byte count changes. Revision 6 (2026-12-26) records decisions D14 to D16: `battery_cold` and `battery_hot` thresholds in whole degrees (`config` example is 846 bytes), device faults sent as warning, and no bank charge when cold. Earlier revisions are in git history.
+Revision 2 replaced the binary encoding of revision 1 with readable JSON, at the owner's request. Revision 3 added four format rules so the same messages can travel through a Blues Notecard later (section 16). Revision 4 records the owner's decisions: a 96-byte outage record, a third inbound message that sets the mode, and third-party packages allowed. Revision 5 (2026-12-26) aligns the plan with [PRD.md](PRD.md): the simulated plant gains the charger relay and a controller hook, and runtime gets its SOC floor. No message, name, or byte count changes. Revision 6 (2026-12-26) records decisions D14 to D16: `battery_cold` and `battery_hot` thresholds in whole degrees (`config` example is 846 bytes), device faults sent as warning, and no bank charge when cold. Revision 7 (2026-12-26) records decision D17: the message limit is 6,144 bytes and the planned firmware MQTT buffer 8 KB. No message content changes. Earlier revisions are in git history.
 
 ## 1. Summary
 
@@ -79,7 +79,7 @@ There is no technical reason that rules JSON out. The ESP32-S3 builds a 1.4 KB m
 | Data per month, storage mode [A] | 24 MB | 8.5 MB |
 | Live view, per hour | 0.35 MB | 0.17 MB |
 | Backfill after a 14-day outage | 21 MB, 5.6 h at one message per second | 2.2 MB, 1.6 h |
-| MQTT buffer on the device | 4 KB [P] | 1 KB |
+| MQTT buffer on the device | 8 KB [P] | 1 KB |
 | Outage record in flash | Binary in both cases; see section 9 | |
 
 The owner's data plan is multi-GB, so data volume is not a constraint (2026-12-25). If that changes, the window length and the status interval are settings, not part of the format.
@@ -378,17 +378,17 @@ A value with no valid sample holds an "all ones" no-data pattern, never 0. An ev
 
 ## 11. Budgets
 
-| Message | Typical, bytes | Limit [P] |
+| Message | Typical, bytes | Limit (D17) |
 |---|---|---|
-| `minute` | 1,004 | 2,048 |
-| `status` | 1,411 | 2,048 |
-| `live` | 355 | 2,048 |
-| `event` | 217 | 2,048 |
-| `config` | 846 | 2,048 |
-| `backfill_minute` | 861 | 2,048 |
-| `in_live`, `in_thresholds`, `in_mode` | 105, 182, 122 | 2,048 |
+| `minute` | 1,004 | 6,144 |
+| `status` | 1,411 | 6,144 |
+| `live` | 355 | 6,144 |
+| `event` | 217 | 6,144 |
+| `config` | 846 | 6,144 |
+| `backfill_minute` | 861 | 6,144 |
+| `in_live`, `in_thresholds`, `in_mode` | 105, 182, 122 | 6,144 |
 
-The firmware MQTT buffer is 4,096 bytes [P]. A test fails the build if any message passes 2,048 bytes.
+The planned firmware MQTT buffer is 8 KB (8,192 bytes). A test fails the build if any message passes 6,144 bytes, including a worst-case `status`: all three devices stale and every alarm active. With all three stale and no alarms, `status` is 2,779 bytes.
 
 | Traffic | Estimate [A] |
 |---|---|
@@ -673,7 +673,7 @@ Full definitions, interfaces, and acceptance commands are in [plans/telemetry-m1
 
 Not in M1: firmware code, the binary outage record (M4), the cloud service, the broker, VE.Direct byte-stream output for bench use, and any change to the VE.Direct library.
 
-## 14. Decisions (all answered by the owner: D1 to D13 on 2026-12-25, D14 to D16 on 2026-12-26)
+## 14. Decisions (all answered by the owner: D1 to D13 on 2026-12-25, D14 to D17 on 2026-12-26)
 
 | # | Decision | Answer |
 |---|---|---|
@@ -693,6 +693,7 @@ Not in M1: firmware code, the binary outage record (M4), the cloud service, the 
 | D14 | `battery_cold` and `battery_hot` thresholds in messages | Whole degrees (5 and 45), as the field, the sensor, and the registry. `enclosure_hot` keeps one decimal |
 | D15 | Level of `shunt_fault`, `orion_fault`, and `solar_fault` | All warning, with the raw fault code. A level per code can follow once the real codes are verified |
 | D16 | Cold bank with shore present | No bank charge; the Orion may still power DC loads. Matches protection by the battery BMS |
+| D17 | Message limit; a valid `status` with two or more devices lost or not yet seen passes 2,048 bytes | 6,144 bytes, with an 8 KB firmware MQTT buffer and a test on a worst-case `status`. No change to message content. Still under the 8 KB or so that Blues advises |
 
 D6 widens the phase 2 inbound list from two messages to three. The original task and MONITORING section 8 named two.
 
@@ -721,7 +722,7 @@ Checked against Blues documentation retrieved 2026-12-25 ([SOURCES.md](SOURCES.m
 
 | Item | Notecard and Notehub | This format |
 |---|---|---|
-| Message | A Note: one JSON object in `body`. Blues advises keeping a `note.add` request under about 8 KB | Every message is one JSON object of at most 2,048 bytes |
+| Message | A Note: one JSON object in `body`. Blues advises keeping a `note.add` request under about 8 KB | Every message is one JSON object of at most 6,144 bytes |
 | Channel | A Notefile: `.qo` outbound queue, `.qi` inbound queue. At most 25 per Notecard, not counting system files | 7 outbound and 3 inbound. The Notefile is the message name: `minute.qo`, `status.qo`, `event.qo`, `live.qo`, `config.qo`, `backfill_minute.qo`, `backfill_event.qo`, `in_live.qi`, `in_thresholds.qi`, `in_mode.qi` |
 | Envelope | Notehub wraps the body in an event with its own fields, such as `event`, `device`, `sn`, `when`, `received`, `file`, and location and signal fields | No top-level name collides (rule 10). `message` names the kind, so a route can forward the body alone (rule 7) |
 | Time | `when` is set by the Notecard, which gets time from Notehub after a sync | The body carries its own `time`, `time_uncertain`, and `uptime_s`. `clock_set` accepts `notecard` as a source |
