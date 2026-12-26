@@ -7,7 +7,7 @@ Current wave: 3 of 5   Max parallel: 3
 
 ## Next step
 
-S7 and S9 running; S4 and S8 R2 reviews running.
+S7, S9, and an S8 follow-up running; S4 R2 review running.
 
 ## Slices
 
@@ -20,7 +20,7 @@ S7 and S9 running; S4 and S8 R2 reviews running.
 | S5 | Device fronts | 2 | opus | R1 | verified | claude/laughing-brahmagupta-aistuz--S5 (local) | 73f2f24 | 73f2f24 | pass | Contract: test_sim_devices. R1 pass |
 | S6 | Alarm engine | 2 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S6 (local) | f1c128a | f1c128a | pass | Contract: test_sim_alarms. R2 found runtime -1 bug; fixed, 34 tests |
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | dispatched | claude/laughing-brahmagupta-aistuz--S7 (local) | | | | |
-| S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S8 (local) | 278c4ef | 278c4ef | pass | Contract: test_sim_twin. 973-line diff; R2 review running |
+| S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S8 (local) | 278c4ef | 278c4ef | pass | Contract: test_sim_twin. 973-line diff; R2 pass. Follow-up: check records against S4 |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | dispatched | claude/laughing-brahmagupta-aistuz--S9 (local) | | | | Contract: test_sim_link |
 | S10 | Scenario runner and file sink | 4 | opus | R1 | todo | | | | | Contract: test_sim_runner |
 | S11 | MQTT sink | 4 | opus | R1 | todo | | | | | |
@@ -38,6 +38,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - [ ] PR opened or updated (only when the owner asks)
 
 ## Deferred
+
+- D-8: the twin's default `counter_id` is a constant; S10 must seed it for each new `nvs`, and pass `set_clock` the UTC of the next tick
 
 - D-7: S10 brief: the twin also exposes `stop()`, `post_event`, `header`, `link_stats`, `reset_reason`; `set_clock` applies at the next tick; a valid RTC needs `set_clock(utc, "rtc")` before the first tick; preset `nvs["counter_id"]`
 
