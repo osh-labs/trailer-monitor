@@ -182,10 +182,11 @@ class Outage(Run, unittest.TestCase):
     def test_one_offline_alert_and_one_cleared_message(self):
         last = max(t for t, _, _ in self.cloud.arrived if t <= self.DOWN)
         self.assertGreater(last, self.DOWN - 120)
-        (raised,), (cleared,) = self.cloud.named("trailer offline")[0][:1], \
-            self.cloud.named("trailer offline")[1]
+        # Nobody acknowledges the alert, so it is also sent once as an emergency (P3).
+        (raised, repeated), (cleared,) = self.cloud.named("trailer offline")
         self.assertEqual((raised.title, raised.priority), (OFFLINE, 0))
         self.assertTrue(900 <= raised.t - last <= 910, raised)
+        self.assertEqual((repeated.t - raised.t, repeated.priority), (1800, 2))
         self.assertTrue(self.UP <= cleared.t <= self.UP + TICK_S, cleared)
 
     def test_no_alert_for_the_alarm_that_came_and_went_in_the_outage(self):
