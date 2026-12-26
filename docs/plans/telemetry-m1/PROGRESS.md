@@ -7,7 +7,7 @@ Current wave: 5 of 5   Max parallel: 3
 
 ## Next step
 
-S12, S13 running; integrator INT-1 running; S10 R2 review running; S9 R2 review running.
+S12, S13 running; S10 R2 review running; S9 R2 review running.
 
 ## Slices
 
@@ -39,7 +39,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 ## Deferred
 
-- D-12: mqtt summary prints topics with the device label; `packs_online` accepts 1 to 100; a restart drops events queued in the old twin (left as is); D-12 first two and D-3 sent to integrator INT-1
+- D-12: mqtt summary prints topics with the device label; `packs_online` accepts 1 to 100; a restart drops events queued in the old twin (left as is); first two and D-3 fixed in 4e65b9d
 
 - D-11: S10 integration check: the CLI must catch `mqtt_sink.MqttSinkError`; `TM_DEVICE_LABEL` is required; not tested against a real broker
 
@@ -56,7 +56,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-5: docs/MONITORING.md still says device fault level is "By fault"; the PLAN.md status line still says not started
 
 - D-2: the 75-day storage limit of `soc_not_synced` and the threshold units are not in the registry; S7's reference document will omit them
-- D-3: `registry.load` can raise `AttributeError` instead of `ValueError` on a wrongly typed section
+- D-3: fixed in 4e65b9d. A word list given as a string or object still loads
 - D-4: note for S10 and S14 briefs: `State` flags are `bool`; a new `devices.Bank` resets shunt counters; ambient must exceed about 5.03 C to clear the cold block
 
 - D-1: `.claude/checkpoint.txt` (written by the checkpoint hook) is not in `.gitignore`; no slice covers it
@@ -68,7 +68,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 ## Integrator log
 
-- INT-1 dispatched: D-3 and D-12 code defects
+- INT-1 resolved: D-3 and D-12 code defects, merged 4e65b9d, 36 tests pass
 
 ## Decisions
 
