@@ -7,7 +7,7 @@ Current wave: 3 of 5   Max parallel: 3
 
 ## Next step
 
-S9 and an S8 follow-up running; S4 R2 review running.
+S9 running.
 
 ## Slices
 
@@ -16,11 +16,11 @@ S9 and an S8 follow-up running; S4 R2 review running.
 | S1 | Registry and checker | 1 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S1 (local) | 4874296 | 4874296 | pass | Contract: test_telemetry_registry. R2 pass |
 | S2 | Project layout | 1 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S2 (local) | 5cfe31e | 5cfe31e | pass | No test target; acceptance 4/4 |
 | S3 | Plant model | 1 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S3 (local) | 6fa8087 | 6fa8087 | pass | Contract: test_sim_model. 542-line diff; R2 pass |
-| S4 | Message builder and golden examples | 2 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S4 (local) | b24e5a4 | b24e5a4 | pass | Contract: test_telemetry_messages. R2 review running |
+| S4 | Message builder and golden examples | 2 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S4 (local) | b24e5a4 | b24e5a4 | pass | Contract: test_telemetry_messages. R2 pass |
 | S5 | Device fronts | 2 | opus | R1 | verified | claude/laughing-brahmagupta-aistuz--S5 (local) | 73f2f24 | 73f2f24 | pass | Contract: test_sim_devices. R1 pass |
 | S6 | Alarm engine | 2 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S6 (local) | f1c128a | f1c128a | pass | Contract: test_sim_alarms. R2 found runtime -1 bug; fixed, 34 tests |
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S7 (local) | 6b20e4e | 6b20e4e | pass | |
-| S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S8 (local) | 278c4ef | 278c4ef | pass | Contract: test_sim_twin. 973-line diff; R2 pass. Follow-up: check records against S4 |
+| S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S8 (local) | f91da04 | f91da04 | pass | Contract: test_sim_twin. R2 pass; follow-up fixed two record faults |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | dispatched | claude/laughing-brahmagupta-aistuz--S9 (local) | | | | Contract: test_sim_link |
 | S10 | Scenario runner and file sink | 4 | opus | R1 | todo | | | | | Contract: test_sim_runner |
 | S11 | MQTT sink | 4 | opus | R1 | todo | | | | | |
@@ -81,3 +81,4 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-26 Cold battery: keep the model; S14 checks that the bank takes no charge (owner)
 - 2026-12-26 S6 review raised from R1 to R2: diff is 637 lines, over the 400-line trigger; runs on Opus (orchestrator)
 - 2026-12-26 S8 review raised from R1 to R2: diff is 973 lines, over the 400-line trigger; runs on Opus (orchestrator)
+- OPEN 2026-12-26 A valid `status` with two or more devices lost or never seen exceeds the 2,048-byte limit (up to 2,779); nothing enforces the limit (owner to decide)
