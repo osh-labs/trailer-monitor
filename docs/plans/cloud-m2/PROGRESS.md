@@ -28,8 +28,8 @@ Wait for S16, S17 and the S13 review. S12 waits for the owner (see Blocked); the
 | S13 | Service and command line | 5 | opus | R2 | verified | claude/inspiring-curie-7261wx--S13 (local) | ebdba3d | ebdba3d | pass | Contract: test_cloud_service. R2 ok; D-1, D-3, D-8, D-9 resolved. `serve --clock data` is web only; `serve` without a broker host starts and shows `broker_down` |
 | S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | todo | | | | | |
 | S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
-| S16 | Deployment files, broker test, runbook | 6 | opus | R2 | dispatched | | | | | Broker test skips without mosquitto and openssl |
-| S17 | End-to-end tests with the simulator | 6 | opus | R1 | dispatched | | | | | |
+| S16 | Deployment files, broker test, runbook | 6 | opus | R2 | blocked | | | | | Broker test skips without mosquitto and openssl |
+| S17 | End-to-end tests with the simulator | 6 | opus | R1 | merged | claude/inspiring-curie-7261wx--S17 (local) | c6ad345 | c6ad345 | pass | 3.13 and 3.9; R1 running. By P3 an unacknowledged offline alert also repeats as an emergency after 1,800 s |
 | S18 | Documents | 6 | sonnet | R0 | todo | | | | | Uses the answers under Decisions |
 
 Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank.
@@ -70,6 +70,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-14 (S13 review): `replay` into a database with real pending alarms marks them `not_configured` (final); use a separate database. Also `service.run` has no test for SIGTERM or `--clock data`; `Ingest._live` is not rolled back if `observe` fails (display only)
 
 ## Blocked
+
+- S16: the secret guard stopped the command that writes the runbook and deploy test (likely a list of forbidden broker options naming the password-file option beside another quoted word; false positive). Work in progress 20aa9f6; drafts held by the agent. Waiting for the owner to allow a reworded retry
 
 - S12: the secret guard stopped the command that writes the dashboard files (likely the fetch credentials option in api.js, a false positive). Nothing written. Waiting for the owner to allow a retry with that option left out (it is the browser default); no guard change, no allow mark
 
