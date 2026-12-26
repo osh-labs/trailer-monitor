@@ -1,0 +1,18 @@
+{
+  "name": "storage_topup",
+  "seed": 13,
+  "start_utc": "2027-01-15T00:00:00Z",
+  "duration_s": 345600,
+  "config": {"mode": "shore", "plant": {"start_soc_ppm": 800000}, "inputs": {"shore": true, "charger_relay": false, "solar_connected": false}},
+  "actions": [
+    {"at": 600, "do": "mode_request", "mode": "storage"},
+    {"at": 156000, "do": "charger_relay", "on": true},
+    {"at": 159000, "do": "charger_relay", "on": false}
+  ],
+  "expect": [
+    "mode_changed with source remote",
+    "window_s is 300 in storage",
+    "orion_out_a near 32 A during the charge and 0 outside it",
+    "totals never decrease"
+  ]
+}

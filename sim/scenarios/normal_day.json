@@ -1,0 +1,20 @@
+{
+  "name": "normal_day",
+  "seed": 11,
+  "start_utc": "2027-01-15T00:00:00Z",
+  "duration_s": 86400,
+  "config": {"mode": "event", "plant": {"start_soc_ppm": 800000}, "inputs": {"dc_load_w": 10, "charger_relay": false}},
+  "actions": [
+    {"at": 0, "do": "inverter", "on": true},
+    {"at": 0, "do": "ac_load", "w": 20},
+    {"at": 25200, "do": "ac_load", "w": 80},
+    {"at": 32400, "do": "ac_load", "w": 40},
+    {"at": 61200, "do": "ac_load", "w": 100},
+    {"at": 75600, "do": "ac_load", "w": 20}
+  ],
+  "expect": [
+    "1,440 minute records and 288 interval status",
+    "no alarm events",
+    "no message over the size limit"
+  ]
+}
