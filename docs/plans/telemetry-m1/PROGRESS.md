@@ -7,7 +7,7 @@ Current wave: 4 of 5   Max parallel: 3
 
 ## Next step
 
-S10 running; S11 R2 review running; S9 R2 review running.
+S10 and an S11 fix running; S9 R2 review running.
 
 ## Slices
 
@@ -23,7 +23,7 @@ S10 running; S11 R2 review running; S9 R2 review running.
 | S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S8 (local) | f91da04 | f91da04 | pass | Contract: test_sim_twin. R2 pass; follow-up fixed two record faults |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S9 (local) | 37f3f56 | 37f3f56 | pass | Contract: test_sim_link. R2 pass |
 | S10 | Scenario runner and file sink | 4 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S10 (local) | | | | Contract: test_sim_runner |
-| S11 | MQTT sink | 4 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S11 (local) | 2b05406 | 2b05406 | pass | 471-line diff; R2 review running |
+| S11 | MQTT sink | 4 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S11 (local) | 2b05406 | 2b05406 | pass | 471-line diff; R2 blocking: broker hostname can appear in error text; fix sent to slice agent |
 | S12 | Scenarios: day, event, storage, shore | 5 | sonnet | R1 | todo | | | | | |
 | S13 | Scenarios: outage, restart, clock | 5 | opus | R1 | todo | | | | | |
 | S14 | Scenarios: lost device, unsynced, pack, cold | 5 | sonnet | R1 | todo | | | | | |
