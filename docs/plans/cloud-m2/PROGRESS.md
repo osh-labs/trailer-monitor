@@ -16,7 +16,7 @@ Wait for S7, S8, S9 and the S4 review. S7 merged: dispatch S10. S8 and S9 merged
 | S1 | Database | 1 | opus | R2 | verified | claude/inspiring-curie-7261wx--S1 (local) | bdb8951 | bdb8951 | pass | Contract: test_cloud_db. R2 ok |
 | S2 | Settings and project layout | 1 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S2 (local) | 81f1f32 | 81f1f32 | pass | Tests on 3.13 and 3.9; R1 pass. S13: use the default of `problems(live=)` |
 | S3 | Login check and roles | 1 | opus | R2 | verified | claude/inspiring-curie-7261wx--S3 (local) | 58d8127 | 58d8127 | pass | Contract: test_cloud_auth. R2 ok. S13: give `Access` the real clock, also with `serve --clock data` |
-| S4 | Ingest | 2 | opus | R2 | merged | claude/inspiring-curie-7261wx--S4 (local) | 8b3d263 | 8b3d263 | pass | Contract: test_cloud_ingest. R2 running. S7: new boot is `device.boot_seen_s == now_s` |
+| S4 | Ingest | 2 | opus | R2 | verified | claude/inspiring-curie-7261wx--S4 (local) | 8b3d263 | 8b3d263 | pass | Contract: test_cloud_ingest. R2 ok. S7: new boot is `device.boot_seen_s == now_s` |
 | S5 | Broker connection of the service | 2 | opus | R1 | verified | claude/inspiring-curie-7261wx--S5 (local) | ceb6910 | ceb6910 | pass | R2 ok (raised: 494 lines). S9: a matching answer must override `not_sent` (paho may deliver after reconnect). S13: `start()` raises `MqttError` if the first connect fails; retry it |
 | S6 | Web core | 2 | opus | R2 | verified | claude/inspiring-curie-7261wx--S6 (local) | 5a167a7 | 5a167a7 | pass | Contract: test_cloud_web. R2 ok. S17: exercise `serve` over a loopback socket is not covered yet. S13: `web.serve` returns a bound server; call `serve_forever()`. S8/S9: `<id>` arrives as int. S12: every POST sends a JSON object |
 | S7 | Alarm book | 3 | opus | R2 | dispatched | | | | | Contract: test_cloud_alarmbook |
@@ -46,6 +46,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-1 (S1 review, for S13): `db.write` serializes writers only. Web reads need their own connection or must run inside `db.write`; never nest writes across two connections
 
 - D-2 (S11 review, for the owner; follows section 9 as written): today and open reports normally show `estimated`; days before the first total show 0 Wh `estimated`, not null; an outage strictly inside a period is not marked (totals are lifetime counters, so the energy is not lost)
+
+- D-3 (S4 review): after a counter restart, a `config` that arrives before the `status` with the new `counter_id` is lost (possible with retained delivery on subscribe). S13 or final integration: handle retained `status` before retained `config`, or wait for the next `config`
 
 ## Blocked
 
