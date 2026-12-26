@@ -1,0 +1,21 @@
+{
+  "name": "restart",
+  "seed": 23,
+  "start_utc": "2027-02-11T15:00:00Z",
+  "duration_s": 7200,
+  "config": {
+    "mode": "event",
+    "plant": {"start_soc_ppm": 800000},
+    "inputs": {"vehicle": true, "dc_load_w": 300}
+  },
+  "actions": [
+    {"at": 3630, "do": "restart", "rtc_valid": true, "reason": "watchdog"},
+    {"at": 3660, "do": "clock", "to": "sync"}
+  ],
+  "expect": [
+    "boot rises by 1 and seq starts at 1 again",
+    "a boot event is sent",
+    "the energy totals do not decrease",
+    "no device-lost alarm is raised"
+  ]
+}
