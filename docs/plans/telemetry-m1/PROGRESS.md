@@ -7,7 +7,7 @@ Current wave: 5 of 5   Max parallel: 3
 
 ## Next step
 
-S12, S13 running; S14 R1 review running; S10 R2 review running; S9 R2 review running.
+S12, S13 running; S14 R1 review and integrator INT-1 running; S10 R2 review running; S9 R2 review running.
 
 ## Slices
 
@@ -22,7 +22,7 @@ S12, S13 running; S14 R1 review running; S10 R2 review running; S9 R2 review run
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S7 (local) | 6b20e4e | 6b20e4e | pass | |
 | S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S8 (local) | f91da04 | f91da04 | pass | Contract: test_sim_twin. R2 pass; follow-up fixed two record faults |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S9 (local) | 37f3f56 | 37f3f56 | pass | Contract: test_sim_link. R2 pass |
-| S10 | Scenario runner and file sink | 4 | opus | R2 | merged | claude/laughing-brahmagupta-aistuz--S10 (local) | 8fde226 | 8fde226 | pass | Contract: test_sim_runner. 1,088-line diff; R2 review running |
+| S10 | Scenario runner and file sink | 4 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S10 (local) | 8fde226 | 8fde226 | pass | Contract: test_sim_runner. 1,088-line diff; R2 pass, three minor defects (D-12) |
 | S11 | MQTT sink | 4 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S11 (local) | b65f3da | b65f3da | pass | R2 found hostname in error text; fixed, 21 tests |
 | S12 | Scenarios: day, event, storage, shore | 5 | sonnet | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S12 (local) | | | | |
 | S13 | Scenarios: outage, restart, clock | 5 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S13 (local) | | | | |
@@ -38,6 +38,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - [ ] PR opened or updated (only when the owner asks)
 
 ## Deferred
+
+- D-12: mqtt summary prints topics with the device label; `packs_online` accepts 1 to 100; a restart drops events queued in the old twin (left as is); D-12 first two and D-3 sent to integrator INT-1
 
 - D-11: S10 integration check: the CLI must catch `mqtt_sink.MqttSinkError`; `TM_DEVICE_LABEL` is required; not tested against a real broker
 
@@ -65,6 +67,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 ## Flaky
 
 ## Integrator log
+
+- INT-1 dispatched: D-3 and D-12 code defects
 
 ## Decisions
 
