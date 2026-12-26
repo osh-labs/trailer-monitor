@@ -1,0 +1,17 @@
+{
+  "name": "lost_device",
+  "seed": 1,
+  "start_utc": "2027-01-15T00:00:00Z",
+  "duration_s": 3600,
+  "config": {"mode": "shore", "plant": {"start_soc_ppm": 600000}, "inputs": {"shore": true, "dc_load_w": 40}},
+  "actions": [
+    {"at": 600, "do": "device", "device": "orion", "to": "lost"},
+    {"at": 608, "do": "live_request"},
+    {"at": 1200, "do": "device", "device": "orion", "to": "restore"}
+  ],
+  "expect": [
+    "Orion values are stale within 10 s of the loss",
+    "orion_lost raises 60 to 70 s after the loss and clears 60 to 70 s after the return",
+    "load_a is null while the Orion is silent"
+  ]
+}
