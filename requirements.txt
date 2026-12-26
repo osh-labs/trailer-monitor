@@ -1,0 +1,2 @@
+# Needed only for the simulator option --sink mqtt
+paho-mqtt>=2.0,<3
