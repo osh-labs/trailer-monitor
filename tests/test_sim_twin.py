@@ -5,10 +5,11 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from sim.alarms import Engine  # noqa: E402
 from sim.devices import Bank, Sample  # noqa: E402
 from sim.model import Inputs, Params, Plant  # noqa: E402
 from sim.twin import Twin  # noqa: E402
-from telemetry import registry  # noqa: E402
+from telemetry import messages, registry  # noqa: E402
 
 REG = registry.load()
 DEVICES = ("shunt", "orion", "solar")
@@ -17,6 +18,15 @@ STEADY = {
     "battery_v": 13000, "battery_a": -3000, "soc_pct": 500,
     "orion_out_v": 13000, "orion_out_a": 0, "solar_a": 0,
 }
+
+
+def problems(kind, record):
+    """What stops a record from being sent and read back unchanged."""
+    found = messages.check(kind, record)
+    if not found and messages.parse(
+            kind, messages.build(kind, record)) != record:
+        found = ["changed by build and parse"]
+    return found
 
 
 class Rig:
@@ -52,6 +62,9 @@ class Rig:
             link_age = {g: self.ages[g] for g in self.devices}
             for o in self.twin.tick(
                     self.now_s * 1000, samples, self.inputs, link_age):
+                found = problems(o.kind, o.record)
+                if found:
+                    raise AssertionError((self.now_s, o.kind, found))
                 self.out.append((self.now_s, o.kind, o.record))
             self.now_s += 1
         return self
@@ -191,11 +204,27 @@ class Validity(unittest.TestCase):
             rig.inputs = {"ac_on": ac_on, "inverter_cmd": inverter}
             self.assertEqual(rig.status()["derived"]["ac_source"], source)
         self.assertEqual(rig.records("status")[-1]["not_valid"]["ac_on"],
-                         {"state": "never"})
+                         {"state": "unavailable", "age_s": 1})
         self.assertEqual(
             [(e["input"], e["value"]) for e in rig.events("input_changed")],
             [("ac_on", True), ("inverter_cmd", True), ("ac_on", False),
              ("inverter_cmd", False)])
+
+
+    def test_input_unread_at_the_end_of_a_window(self):
+        rig = Rig().tick(50)
+        rig.inputs = {}
+        rig.tick(11)
+        rec = rig.records("minute")[0]
+        self.assertIs(rec["inputs"]["ac_on"], False)
+        self.assertEqual(rec["not_valid"]["ac_on"],
+                         {"state": "unavailable", "age_s": 10})
+        rig = Rig()
+        rig.inputs = {}
+        rig.tick(61)
+        rec = rig.records("minute")[0]
+        self.assertIsNone(rec["inputs"]["ac_on"])
+        self.assertEqual(rec["not_valid"]["ac_on"], {"state": "never"})
 
 
 class Restart(unittest.TestCase):
@@ -288,6 +317,8 @@ class Mode(unittest.TestCase):
         self.assertEqual(rig.twin.set_mode("bypass"), "applied")
         rig.tick()
         self.assertNotIn("request", rig.events("mode_changed")[-1])
+        with self.assertRaises(ValueError):
+            rig.twin.set_mode("event", "remote")
 
 
 class Runtime(unittest.TestCase):
@@ -412,6 +443,80 @@ class WithBank(unittest.TestCase):
                     value = rec[f.group][f.name]
                     if f.lo is not None and value is not None:
                         self.assertTrue(f.lo <= value <= f.hi, f.name)
+
+    def run_all_states(self, devices):
+        """Drive a low battery through faults, modes, and a clock setting."""
+        plant = Plant(Params(start_s=43200, start_soc_ppm=108000), 1)
+        bank = Bank({g: g in devices for g in DEVICES})
+        twin = Twin(REG, {}, False)
+        engine = Engine(REG)
+        twin.alarm_hook = engine.update
+        twin.active_alarms = engine.active
+        inputs = Inputs(inverter_cmd=True, ac_load_w=2000)
+        actions = {
+            20: lambda: twin.set_mode("event"),
+            100: lambda: bank.set_fault("shunt_unsynced", True),
+            200: lambda: bank.set_fault("shunt_unsynced", False),
+            250: lambda: twin.request_live(250000),
+            900: lambda: twin.set_clock(UTC, "network"),
+            950: lambda: twin.set_mode("storage", "remote", 1),
+            960: lambda: twin.set_mode("bypass", "remote", 2),
+            1000: lambda: setattr(inputs, "inverter_cmd", False),
+            1100: lambda: setattr(inputs, "shore", True),
+            1300: lambda: twin.set_mode("shore"),
+            1400: lambda: twin.request_live(1400000),
+        }
+        for n, group in enumerate(DEVICES):
+            for at, on in ((300 + 200 * n, True), (450 + 200 * n, False)):
+                actions[at] = (lambda name=group + "_lost", on=on:
+                               bank.set_fault(name, on))
+        out = []
+        for now_s in range(1500):
+            now = now_s * 1000
+            if now_s in actions:
+                actions[now_s]()
+            s = plant.step(inputs)
+            if now_s:  # nothing has been received at the first tick
+                bank.update(s, now)
+            if now_s in (0, 5):
+                twin.request_status("connect")
+            out += twin.tick(
+                now, bank.sample(now),
+                {"ac_on": s.ac_on, "inverter_cmd": inputs.inverter_cmd},
+                {g: bank.link_age_ms(g, now) for g in devices})
+        return out
+
+    def test_every_record_is_a_valid_message(self):
+        for devices in (DEVICES, ("orion", "solar"), ("shunt", "solar"),
+                        ("shunt", "orion"), ()):
+            with self.subTest(devices=devices):
+                out = self.run_all_states(devices)
+                for kind, rec in out:
+                    self.assertEqual(problems(kind, rec), [], rec)
+
+                # The run reached the cases it is meant to cover.
+                self.assertEqual({o.kind for o in out},
+                                 {"minute", "status", "live", "event"})
+                self.assertEqual({r["time"] is None for _, r in out},
+                                 {True, False})
+                raised = {r["alarm"] for _, r in out
+                          if r.get("event_name") == "alarm_raised"}
+                cleared = {r["alarm"] for _, r in out
+                           if r.get("event_name") == "alarm_cleared"}
+                lost = {g + "_lost" for g in devices}
+                self.assertLessEqual(lost | {"shore_lost"}, raised)
+                self.assertLessEqual(lost | {"shore_lost"}, cleared)
+                self.assertIn(True, [bool(r["alarms"]) for k, r in out
+                                     if k == "status"])
+                states = {e["state"] for _, r in out
+                          for e in r.get("not_valid", {}).values()}
+                self.assertIn("never", states)
+                if devices:
+                    self.assertIn("stale", states)
+                if "shunt" in devices:
+                    self.assertIn("unavailable", states)
+                    self.assertIn("final_status", {
+                        r.get("event_name") for _, r in out})
 
 
 if __name__ == "__main__":
