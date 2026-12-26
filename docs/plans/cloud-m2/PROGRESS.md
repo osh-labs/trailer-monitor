@@ -3,11 +3,11 @@
 Plan: docs/plans/cloud-m2/PLAN.md
 Integration branch: claude/inspiring-curie-7261wx   Base: main
 Updated: 2026-12-26 by orchestrator
-Current wave: 4 and 5 of 6   Max parallel: 3
+Current wave: 5 and 6 of 6   Max parallel: 3
 
 ## Next step
 
-Wait for S12, S13 and the S10 review. S12 merged: dispatch S14. S13 merged: dispatch S16, S17.
+Wait for S16, S17 and the S13 review. S12 waits for the owner (see Blocked); then S14, then S18 and final integration.
 
 ## Slices
 
@@ -25,11 +25,11 @@ Wait for S12, S13 and the S10 review. S12 merged: dispatch S14. S13 merged: disp
 | S10 | Alerts | 4 | opus | R2 | verified | claude/inspiring-curie-7261wx--S10 (local) | 89b100f | 89b100f | pass | R2 ok; silent-alarm defect fixed, 89b100f (resend can lag up to 300 s if receipt reads were already failing). S8/S12: `push_note` "cleared message sent" is not an error |
 | S11 | Event reports and energy | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 ok (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
 | S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | blocked | | | | | Contract: test_cloud_static |
-| S13 | Service and command line | 5 | opus | R2 | dispatched | | | | | Contract: test_cloud_service |
+| S13 | Service and command line | 5 | opus | R2 | merged | claude/inspiring-curie-7261wx--S13 (local) | ebdba3d | ebdba3d | pass | Contract: test_cloud_service. R2 running. `serve --clock data` is web only; `serve` without a broker host starts and shows `broker_down` |
 | S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | todo | | | | | |
 | S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
-| S16 | Deployment files, broker test, runbook | 6 | opus | R2 | todo | | | | | Broker test skips without mosquitto and openssl |
-| S17 | End-to-end tests with the simulator | 6 | opus | R1 | todo | | | | | |
+| S16 | Deployment files, broker test, runbook | 6 | opus | R2 | dispatched | | | | | Broker test skips without mosquitto and openssl |
+| S17 | End-to-end tests with the simulator | 6 | opus | R1 | dispatched | | | | | |
 | S18 | Documents | 6 | sonnet | R0 | todo | | | | | Uses the answers under Decisions |
 
 Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank.
@@ -65,6 +65,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 - D-12 (S10 review, for the S16 runbook): if Pushover accepts an emergency message but the answer is lost, a second is sent and the first cannot be cancelled; the phone may repeat up to 50 min after acknowledgement
 
+- D-13 (S13): in an empty database, a stale retained `config` with a higher boot, received before the first status, blocks newer configs until the boot number catches up (ingest)
+
 ## Blocked
 
 - S12: the secret guard stopped the command that writes the dashboard files (likely the fetch credentials option in api.js, a false positive). Nothing written. Waiting for the owner to allow a retry with that option left out (it is the browser default); no guard change, no allow mark
@@ -81,3 +83,4 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-26 The owner asked for the build (implement-plan m2); PLAN.md section 12 steps 3 and 4 done by the orchestrator
 - 2026-12-26 Slice and integrator branches stay local in this container and are not pushed; only claude/inspiring-curie-7261wx is pushed (session branch rule; same as M1) (orchestrator)
 - 2026-12-26 Environment: Python 3.13 with requirements.txt installed; post-merge targeted tests also run on Python 3.9 via uv (orchestrator)
+- 2026-12-26 mosquitto 2.0.18 installed in the container so the S16 broker test runs (orchestrator)
