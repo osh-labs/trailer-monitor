@@ -1,0 +1,21 @@
+{
+  "name": "shunt_unsynced",
+  "seed": 1,
+  "start_utc": "2027-01-15T00:00:00Z",
+  "duration_s": 21600,
+  "config": {"mode": "shore", "plant": {"pack_ah": 30, "start_soc_ppm": 200000}},
+  "actions": [
+    {"at": 0, "do": "shunt_synced", "on": false},
+    {"at": 300, "do": "inverter", "on": true},
+    {"at": 300, "do": "ac_load", "w": 6000},
+    {"at": 400, "do": "ac_load", "w": 0},
+    {"at": 400, "do": "inverter", "on": false},
+    {"at": 900, "do": "shore", "on": true},
+    {"at": 19800, "do": "shunt_synced", "on": true}
+  ],
+  "expect": [
+    "soc_pct is null in every message before the sync",
+    "battery_low and battery_critical never raise",
+    "low_voltage raises when the voltage is driven low"
+  ]
+}

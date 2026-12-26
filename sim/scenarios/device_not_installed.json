@@ -1,0 +1,15 @@
+{
+  "name": "device_not_installed",
+  "seed": 1,
+  "start_utc": "2027-01-15T00:00:00Z",
+  "duration_s": 3600,
+  "config": {"mode": "shore", "devices": {"solar": false}, "plant": {"start_soc_ppm": 600000}, "inputs": {"shore": true, "solar_connected": false, "dc_load_w": 40}},
+  "actions": [
+
+  ],
+  "expect": [
+    "the solar group holds only its state",
+    "no solar alarm",
+    "load_a stays valid"
+  ]
+}
