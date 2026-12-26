@@ -3,11 +3,11 @@
 Plan: docs/plans/cloud-m2/PLAN.md
 Integration branch: claude/inspiring-curie-7261wx   Base: main
 Updated: 2026-12-26 by orchestrator
-Current wave: 4 of 6   Max parallel: 3
+Current wave: 4 and 5 of 6   Max parallel: 3
 
 ## Next step
 
-Wait for S10, S12 and the S7 and S8 reviews. Then wave 5: S13, S14 (S15 done).
+Wait for S12, S13 and the S10 review. S12 merged: dispatch S14. S13 merged: dispatch S16, S17.
 
 ## Slices
 
@@ -22,10 +22,10 @@ Wait for S10, S12 and the S7 and S8 reviews. Then wave 5: S13, S14 (S15 done).
 | S7 | Alarm book | 3 | opus | R2 | verified | claude/inspiring-curie-7261wx--S7 (local) | 3e2b83d | 3e2b83d | pass | Contract: test_cloud_alarmbook. R2 ok. S13: create `Book` before the first `ingest.handle`; call `observe` for every fact |
 | S8 | Read side | 3 | opus | R1 | verified | claude/inspiring-curie-7261wx--S8 (local) | 9d63515 | 9d63515 | pass | Contract: test_cloud_api_read. R2 ok (raised: 856 lines); `status_age_s` defect fixed, 9d63515 |
 | S9 | Requests to the trailer | 3 | opus | R2 | verified | claude/inspiring-curie-7261wx--S9 (local) | 164ffdf | 164ffdf | pass | Contract: test_cloud_api_write. R2 ok. S14: refused thresholds are 422 `bad_thresholds` with `problems` |
-| S10 | Alerts | 4 | opus | R2 | dispatched | | | | | |
+| S10 | Alerts | 4 | opus | R2 | merged | claude/inspiring-curie-7261wx--S10 (local) | 88311fa | 88311fa | pass | R2 running. S8/S12: `push_note` "cleared message sent" is not an error |
 | S11 | Event reports and energy | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 ok (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
 | S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | dispatched | | | | | Contract: test_cloud_static |
-| S13 | Service and command line | 5 | opus | R2 | todo | | | | | Contract: test_cloud_service |
+| S13 | Service and command line | 5 | opus | R2 | dispatched | | | | | Contract: test_cloud_service |
 | S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | todo | | | | | |
 | S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
 | S16 | Deployment files, broker test, runbook | 6 | opus | R2 | todo | | | | | Broker test skips without mosquitto and openssl |
@@ -60,6 +60,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-9 (S8 review, for S13): web reads take no lock; give them their own connection or run them inside `db.write` (see D-1)
 
 - D-10 (S8 fix): `/api/health` picks the newest minute record by `time_s`, so a record stamped ahead by an uncertain clock stays newest until real time passes it. Device `age_s` is the device counter; read it with `status_age_s` (S12)
+
+- D-11 (S10, rule gaps; owner to decide): `not_configured` and `failed` are final, including a 429 quota answer, so a still-open alarm is not sent after the fix; an alarm acknowledged while `pending` is still sent once
 
 ## Blocked
 
