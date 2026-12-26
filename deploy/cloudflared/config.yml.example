@@ -1,0 +1,12 @@
+# Cloudflare Tunnel. Copy to /etc/cloudflared/config.yml and fill it in.
+# The tunnel is the only way to the dashboard: the service listens on
+# loopback, and the firewall has no web port open.
+tunnel: YOUR_TUNNEL_ID
+credentials-file: YOUR_TUNNEL_FILE_PATH
+
+ingress:
+  # The port of TM_CLOUD_BIND.
+  - hostname: YOUR_DASHBOARD_HOSTNAME
+    service: http://127.0.0.1:8080
+  # Everything else.
+  - service: http_status:404

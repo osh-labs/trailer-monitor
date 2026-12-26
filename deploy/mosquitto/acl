@@ -1,0 +1,16 @@
+# Topic permissions. %u is the common name of the client's certificate, which
+# is the device label. Pattern lines apply to every user.
+
+pattern write tm/%u/minute
+pattern write tm/%u/status
+pattern write tm/%u/event
+pattern write tm/%u/live
+pattern write tm/%u/config
+pattern write tm/%u/backfill_minute
+pattern write tm/%u/backfill_event
+pattern read tm/%u/in/#
+
+# The cloud service. Never give a device this name.
+user tm-cloud
+topic read tm/#
+topic write tm/+/in/#
