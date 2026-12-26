@@ -147,7 +147,7 @@ An instance is one row of `alarm`. "Open" means `cleared_s` is NULL. There is at
 | # | Rule |
 |---|---|
 | A1 | Live `alarm_raised`, new, not late: if no instance of that name is open, open one (`opened_by` `event`). `push_state` is `pending` for `warning` and `critical`, `none` for `information` |
-| A2 | Live `alarm_cleared`, new: close the open instance of that name (`cleared_by` `event`, `cleared_s` = the event time, or `now_s` if the time is None) |
+| A2 | Live `alarm_cleared`, new: close the open instance of that name (`cleared_by` `event`, `cleared_s` = the event time, or `now_s` if the time is None), but only if it was raised at or before the clear. A clear with no time, or an uncertain one, closes the open instance. A clear that closes nothing is kept as history by A4 (b) and (c), and never notifies. A clear inside an instance already closed by a `status` changes nothing (amended 2026-12-26) |
 | A3 | `alarm_raised` from backfill, or late: never opens and never notifies. If an open instance of that name has `opened_by` `status` and a later `raised_s`, set its `raised_s`, `value`, and `threshold` from the event |
 | A4 | `alarm_cleared` at time t from backfill, or late, with r = t - `active_s`: (a) if an instance of that name has `cleared_by` `status` and `raised_s` <= t <= `cleared_s`, set `cleared_s` = t and `cleared_by` `backfill`. (b) Otherwise, if a closed instance of that name has `raised_s` within 120 s of r, do nothing. (c) Otherwise insert a closed instance with `history` 1, `opened_by` and `cleared_by` `backfill`, `push_state` `none`. Backfill never closes an open instance |
 | A5 | `status`, live, not late, not retained, and the newest by I9: for each alarm it lists with no open instance, open one (`opened_by` `status`, `raised_s` = status time - `active_s`, level from the status), with `push_state` as in A1. For each open `device` instance it does not list, close it (`cleared_by` `status`), unless A6 holds it |
@@ -171,8 +171,8 @@ Only instances with `history` 0 and level `warning` or `critical` are handled.
 | P6 | `repeat` and the instance is acknowledged on the dashboard: cancel the receipt. State `acked`. An acknowledged `sent` instance never reaches P3 |
 | P7 | `pending` and already closed: send one message at priority 0 that says raised and cleared. State `sent` |
 | P8 | When an instance that reached `sent`, `repeat`, or `acked` closes, send one message at priority -1 that says cleared (D6) |
-| P9 | Pushover settings missing: state `not_configured`, nothing sent. The dashboard shows a notice |
-| P10 | Network error or a 5xx answer: try again after 10, 30, and 60 s, then every 300 s. A 4xx answer: state `failed`, with the answer's error words in `push_note` |
+| P9 | Pushover settings missing: state `not_configured`, nothing sent. The dashboard shows a notice. When the service next starts with settings, still-open, unacknowledged alarms in `not_configured` are queued again (amended 2026-12-26) |
+| P10 | Network error or a 5xx answer: try again after 10, 30, and 60 s, then every 300 s. A 429 answer (quota): try again every 3,600 s while the alarm is open and unacknowledged. Any other 4xx answer: state `failed`, with the answer's error words in `push_note`. When the service next starts, still-open, unacknowledged `failed` alarms are queued again; one with a message already accepted returns to `sent` or `repeat`, so that message is not repeated (amended 2026-12-26) |
 | P11 | At most 30 sends in any 3,600 s. Further sends wait |
 | P12 | Text: title "Trailer: <alarm name in words> (<level>)"; body with the value, the threshold, their unit from the registry, and the UTC time. No device label, no location |
 
