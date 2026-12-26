@@ -7,7 +7,7 @@ Current wave: 4 of 5   Max parallel: 3
 
 ## Next step
 
-S10, S11, and the size-limit change running; S9 R2 review running.
+S10, S11, and the size-limit doc change running; S9 R2 review running.
 
 ## Slices
 
@@ -16,7 +16,7 @@ S10, S11, and the size-limit change running; S9 R2 review running.
 | S1 | Registry and checker | 1 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S1 (local) | 4874296 | 4874296 | pass | Contract: test_telemetry_registry. R2 pass |
 | S2 | Project layout | 1 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S2 (local) | 5cfe31e | 5cfe31e | pass | No test target; acceptance 4/4 |
 | S3 | Plant model | 1 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S3 (local) | 6fa8087 | 6fa8087 | pass | Contract: test_sim_model. 542-line diff; R2 pass |
-| S4 | Message builder and golden examples | 2 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S4 (local) | b24e5a4 | b24e5a4 | pass | Contract: test_telemetry_messages. R2 pass |
+| S4 | Message builder and golden examples | 2 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S4 (local) | 6033743 | 6033743 | pass | Contract: test_telemetry_messages. R2 pass; cap raised to 6,144 (worst case 4,634) |
 | S5 | Device fronts | 2 | opus | R1 | verified | claude/laughing-brahmagupta-aistuz--S5 (local) | 73f2f24 | 73f2f24 | pass | Contract: test_sim_devices. R1 pass |
 | S6 | Alarm engine | 2 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S6 (local) | f1c128a | f1c128a | pass | Contract: test_sim_alarms. R2 found runtime -1 bug; fixed, 34 tests |
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S7 (local) | 6b20e4e | 6b20e4e | pass | |
@@ -38,6 +38,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - [ ] PR opened or updated (only when the owner asks)
 
 ## Deferred
+
+- D-10: `messages.build` does not enforce `LIMIT`; `firmware` and `reset_reason` text lengths are unbounded
 
 - D-9: S10 brief: set `link.post_event = twin.post_event`, offer `config` at start and on change, post `link_restored`; the link starts down
 
