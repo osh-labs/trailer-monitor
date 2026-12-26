@@ -7,7 +7,7 @@ Current wave: 6 of 6   Max parallel: 3
 
 ## Next step
 
-Wait for S18, the S12 follow-up fix and the S14 review. Then final integration (D-15, browser check at 360 px and 1,280 px, Integration notes, full suite).
+INT-1: D-15, Integration notes checks, browser check. Then INT-2: full suite.
 
 ## Slices
 
@@ -36,7 +36,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 ## Integration
 
-- [ ] All slices merged
+- [x] All slices merged
 - [ ] Deferred items applied
 - [ ] Full suite run: SHA ______ result ______
 - [ ] PR opened or updated (only when the owner asks)
@@ -71,7 +71,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 - D-15 (S16 review, apply at final integration): docs/DEPLOY.md section 6 should say to delete the account-level file that `cloudflared tunnel login` leaves on the server, after setup [verify against Cloudflare docs]
 
-- D-16 (S12 review, send to S12 after S14 merges): (a) `/api/now` is polled only in the Now view, section 7 says the page polls it, so other views show no offline state; (b) AC source and time to full come from a status up to 20 min old under a "live values" note; (c) test_cloud_static misses some unsafe DOM calls, import/export mismatches, inline code in other HTML, and any rendering check of "unknown"
+- D-16 (S12 review): applied, c47839f (tests 9/9 on 3.13 and 3.9)
 
 ## Blocked
 
