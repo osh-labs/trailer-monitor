@@ -185,6 +185,29 @@ class MessagesTest(unittest.TestCase):
         del rec["orion_in_v"], rec["orion_out_a"]
         self.assertNotIn("orion", self.assert_round_trip("live", rec))
 
+    def test_largest_status_fits(self):
+        # Every value of every group but the totals is lost, with the longest state
+        # word, and all alarms are active, even those of different modes. Counters
+        # have their largest value.
+        most = 2 ** 32 - 1
+        rec = dict(record("status"), boot=most, uptime_s=most, mode="vehicle_charge")
+        for group in registry.DEVICE_GROUPS:
+            rec[group].update(state="lost", age_s=most)
+        for f in REG.fields.values():
+            if f.group == "totals":
+                rec["totals"][f.name] = f.hi
+            else:
+                rec[f.group][f.name] = None
+                rec["not_valid"][f.name] = {"state": "unavailable", "age_s": most}
+        rec["totals"]["reset_count"] = most
+        rec["system"].update(counter_id=most, backfill_waiting=most, backfill_lost=most,
+                             live_s_left=600)
+        names = set(REG.alarms) - set(alarms.NEVER_RAISED)
+        self.assertEqual(len(names), 17)
+        rec["alarms"] = {n: {"level": REG.alarms[n].level or alarms.FAULT_LEVEL,
+                             "active_s": most} for n in names}
+        self.assertEqual(len(self.assert_round_trip("status", rec)), 4634)
+
     def test_clock_never_set(self):
         rec = dict(record("live"), time=None, time_uncertain=True)
         self.assertIn('"time":null', self.assert_round_trip("live", rec))

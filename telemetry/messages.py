@@ -27,7 +27,7 @@ from telemetry import registry
 
 KINDS = ("minute", "status", "live", "event", "config", "backfill_minute", "backfill_event",
          "in_live", "in_thresholds", "in_mode")
-LIMIT = 2048  # bytes in one message
+LIMIT = 6144  # bytes in one message
 UNKNOWN = "_unknown"
 
 U32 = 2 ** 32 - 1
