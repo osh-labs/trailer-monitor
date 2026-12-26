@@ -7,7 +7,7 @@ Current wave: 2 of 5   Max parallel: 3
 
 ## Next step
 
-S6 running; plan update running; S5 R1 review running. Then dispatch S4.
+S6 and S8 running; plan update running; S5 R1 review running. Then dispatch S4.
 
 ## Slices
 
@@ -20,7 +20,7 @@ S6 running; plan update running; S5 R1 review running. Then dispatch S4.
 | S5 | Device fronts | 2 | opus | R1 | merged | claude/laughing-brahmagupta-aistuz--S5 (local) | 73f2f24 | 73f2f24 | pass | Contract: test_sim_devices. R1 review running |
 | S6 | Alarm engine | 2 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S6 (local) | | | | Contract: test_sim_alarms |
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | todo | | | | | |
-| S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R1 | todo | | | | | Contract: test_sim_twin |
+| S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S8 (local) | | | | Contract: test_sim_twin |
 | S9 | Link, outage buffer, and backfill | 3 | opus | R2 | todo | | | | | Contract: test_sim_link |
 | S10 | Scenario runner and file sink | 4 | opus | R1 | todo | | | | | Contract: test_sim_runner |
 | S11 | MQTT sink | 4 | opus | R1 | todo | | | | | |
