@@ -14,10 +14,10 @@ Wait for S1, S2, S3; merge each as it completes. S5 and S15 have no dependencies
 | ID | Title | Wave | Model | Review | Status | Slice branch | Merge SHA | Tested SHA | Tests | Notes |
 |----|-------|------|-------|--------|--------|--------------|-----------|------------|-------|-------|
 | S1 | Database | 1 | opus | R2 | dispatched | | | | | Contract: test_cloud_db |
-| S2 | Settings and project layout | 1 | sonnet | R1 | dispatched | | | | | |
+| S2 | Settings and project layout | 1 | sonnet | R1 | merged | claude/inspiring-curie-7261wx--S2 (local) | 81f1f32 | 81f1f32 | pass | Tests on 3.13 and 3.9; R1 running |
 | S3 | Login check and roles | 1 | opus | R2 | dispatched | | | | | Contract: test_cloud_auth |
 | S4 | Ingest | 2 | opus | R2 | todo | | | | | Contract: test_cloud_ingest |
-| S5 | Broker connection of the service | 2 | opus | R1 | todo | | | | | |
+| S5 | Broker connection of the service | 2 | opus | R1 | dispatched | | | | | |
 | S6 | Web core | 2 | opus | R2 | todo | | | | | Contract: test_cloud_web |
 | S7 | Alarm book | 3 | opus | R2 | todo | | | | | Contract: test_cloud_alarmbook |
 | S8 | Read side | 3 | opus | R1 | todo | | | | | Contract: test_cloud_api_read |
