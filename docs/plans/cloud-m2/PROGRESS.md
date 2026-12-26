@@ -27,7 +27,7 @@ Wait for S4 and S11 and the reviews of S5, S6, S15. When S4 merges: dispatch S7,
 | S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | todo | | | | | Contract: test_cloud_static |
 | S13 | Service and command line | 5 | opus | R2 | todo | | | | | Contract: test_cloud_service |
 | S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | todo | | | | | |
-| S15 | Backup | 5 | sonnet | R1 | merged | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 running |
+| S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
 | S16 | Deployment files, broker test, runbook | 6 | opus | R2 | todo | | | | | Broker test skips without mosquitto and openssl |
 | S17 | End-to-end tests with the simulator | 6 | opus | R1 | todo | | | | | |
 | S18 | Documents | 6 | sonnet | R0 | todo | | | | | Uses the answers under Decisions |
