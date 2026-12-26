@@ -143,7 +143,7 @@ class Notifier:
                 # The answer names the user and the phone. Neither is stored.
                 db.ack_alarm(self._conn, row["id"], "pushover", "pushover", now_s)
                 self._set(row, push_state="acked")
-        elif (outcome == "ok" and answer.get("expired") == 1) or (outcome == "refused" and over):
+        elif (outcome == "ok" and answer.get("expired") == 1) or (outcome != "ok" and over):
             row = self._row(row["id"])  # it may have closed during the call
             if row["cleared_s"] is None and row["ack_s"] is None:
                 self._emergency(row, now_s)

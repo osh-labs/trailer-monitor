@@ -165,6 +165,41 @@ class RuleTest(Case):
         self.push.answers = [(404, {"status": 0})]
         self.assertEqual(self.tick(T + 3000), ["read r1", 2])
 
+    def test_p4_unreadable_receipt(self):
+        for answer in ((503, {}), (0, {}), (200, {})):
+            with self.subTest(answer=answer):
+                a = self.alarm()
+                self.tick(T)
+                old = self.row(a)["receipt"]
+                self.push.answers = [answer]
+                self.assertEqual(self.tick(T + 2990), ["read " + old])
+                self.push.answers = [answer]
+                self.assertEqual(self.tick(T + 3020), ["read " + old, 2])
+                row = self.row(a)
+                self.assertEqual((row["push_state"], row["push_sent_s"], row["receipt"]),
+                                 ("repeat", T + 3020, "r2"))
+                self.assertEqual(self.tick(T + 3049), [])
+                self.assertEqual(self.tick(T + 3050), ["read r2"])
+                self.ack(a, T + 3051)
+                self.tick(T + 3051)
+
+    def test_p4_unreadable_receipt_of_a_finished_alarm(self):
+        for change in (self.clear, self.ack):
+            a = self.alarm()
+            self.tick(T)
+            self.push.answers = [(503, {})]
+            self.push.during = lambda: change(a, T + 3000)
+            self.assertEqual(len(self.tick(T + 3000)), 1)
+            self.assertEqual(self.tick(T + 3001)[0][:6], "cancel")
+
+    def test_p4_unreadable_receipt_and_failed_message(self):
+        self.alarm()
+        self.tick(T)
+        self.push.always = (503, {})
+        self.assertEqual(self.tick(T + 3000), ["read r1", 2])
+        tries = [s for s in range(3001, 3200) if self.tick(T + s) == [2]]
+        self.assertEqual(tries, [3010, 3040, 3100])
+
     def test_p5_closed_cancels(self):
         a = self.alarm()
         self.tick(T)
