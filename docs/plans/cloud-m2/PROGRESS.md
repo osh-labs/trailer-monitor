@@ -19,7 +19,7 @@ Wait for S10, S12 and the S7 and S8 reviews. Then wave 5: S13, S14 (S15 done).
 | S4 | Ingest | 2 | opus | R2 | verified | claude/inspiring-curie-7261wx--S4 (local) | 8b3d263 | 8b3d263 | pass | Contract: test_cloud_ingest. R2 ok. S7: new boot is `device.boot_seen_s == now_s` |
 | S5 | Broker connection of the service | 2 | opus | R1 | verified | claude/inspiring-curie-7261wx--S5 (local) | ceb6910 | ceb6910 | pass | R2 ok (raised: 494 lines). S9: a matching answer must override `not_sent` (paho may deliver after reconnect). S13: `start()` raises `MqttError` if the first connect fails; retry it |
 | S6 | Web core | 2 | opus | R2 | verified | claude/inspiring-curie-7261wx--S6 (local) | 5a167a7 | 5a167a7 | pass | Contract: test_cloud_web. R2 ok. S17: exercise `serve` over a loopback socket is not covered yet. S13: `web.serve` returns a bound server; call `serve_forever()`. S8/S9: `<id>` arrives as int. S12: every POST sends a JSON object |
-| S7 | Alarm book | 3 | opus | R2 | merged | claude/inspiring-curie-7261wx--S7 (local) | 3e2b83d | 3e2b83d | pass | Contract: test_cloud_alarmbook. R2 running. S13: create `Book` before the first `ingest.handle`; call `observe` for every fact |
+| S7 | Alarm book | 3 | opus | R2 | verified | claude/inspiring-curie-7261wx--S7 (local) | 3e2b83d | 3e2b83d | pass | Contract: test_cloud_alarmbook. R2 ok. S13: create `Book` before the first `ingest.handle`; call `observe` for every fact |
 | S8 | Read side | 3 | opus | R1 | merged | claude/inspiring-curie-7261wx--S8 (local) | a000838 | a000838 | pass | Contract: test_cloud_api_read. R2 running (raised: 856 lines) |
 | S9 | Requests to the trailer | 3 | opus | R2 | verified | claude/inspiring-curie-7261wx--S9 (local) | 164ffdf | 164ffdf | pass | Contract: test_cloud_api_write. R2 ok. S14: refused thresholds are 422 `bad_thresholds` with `problems` |
 | S10 | Alerts | 4 | opus | R2 | dispatched | | | | | |
@@ -52,6 +52,10 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-4 (S7, A3 as written): if an alarm raised, cleared and raised again inside one outage and is open at reconnect, its start time and value come from the first raise; no extra or missing alert
 
 - D-5 (S9 review): a `not_sent` `in_live` can turn `applied` if an earlier live session is still streaming; request history only, no effect on the trailer. Left as is
+
+- D-6 (S7 review, rule A2 as written; owner to decide): a queued raise-clear-raise delivered after the connect `status` can give two `pending` instances (duplicate alert)
+- D-7 (S7 review, rules A2 and A4; owner to decide): a live clear with no open instance is dropped, so no history row when its raise was late or backfilled
+- D-8 (S7 review, for S13): `Core.handle` must run ingest and `observe` inside one `db.write`, and restore `Book._boot` after a rollback
 
 ## Blocked
 
