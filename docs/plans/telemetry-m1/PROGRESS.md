@@ -7,7 +7,7 @@ Current wave: 2 of 5   Max parallel: 3
 
 ## Next step
 
-S6 and S8 running; plan update running; S5 R1 review running. Then dispatch S4.
+S6 and S8 running; plan update running. Then dispatch S4.
 
 ## Slices
 
@@ -17,7 +17,7 @@ S6 and S8 running; plan update running; S5 R1 review running. Then dispatch S4.
 | S2 | Project layout | 1 | sonnet | R0 | merged | claude/laughing-brahmagupta-aistuz--S2 (local) | 5cfe31e | 5cfe31e | pass | No test target; acceptance 4/4 |
 | S3 | Plant model | 1 | opus | R2 | verified | claude/laughing-brahmagupta-aistuz--S3 (local) | 6fa8087 | 6fa8087 | pass | Contract: test_sim_model. 542-line diff; R2 pass |
 | S4 | Message builder and golden examples | 2 | opus | R2 | todo | | | | | Contract: test_telemetry_messages |
-| S5 | Device fronts | 2 | opus | R1 | merged | claude/laughing-brahmagupta-aistuz--S5 (local) | 73f2f24 | 73f2f24 | pass | Contract: test_sim_devices. R1 review running |
+| S5 | Device fronts | 2 | opus | R1 | verified | claude/laughing-brahmagupta-aistuz--S5 (local) | 73f2f24 | 73f2f24 | pass | Contract: test_sim_devices. R1 pass |
 | S6 | Alarm engine | 2 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S6 (local) | | | | Contract: test_sim_alarms |
 | S7 | Telemetry tools and reference document | 3 | sonnet | R0 | todo | | | | | |
 | S8 | Twin: sampling, aggregates, totals, clock | 3 | opus | R1 | dispatched | claude/laughing-brahmagupta-aistuz--S8 (local) | | | | Contract: test_sim_twin |
