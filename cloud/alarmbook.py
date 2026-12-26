@@ -5,6 +5,7 @@ row of `alarm`; it is open while cleared_s is NULL. This module sets push_state 
 when it opens an instance. Everything after that belongs to the sender of the alerts.
 
 Give observe() every Fact of Ingest.handle, in order and with the same now_s.
+Make the Book before the first of them.
 """
 from cloud import db
 from telemetry import registry
@@ -26,6 +27,7 @@ class Book:
         self._conn = conn
         self._label = label
         self._started_s = started_s
+        self._boot = self._stored_boot()
 
     def observe(self, fact, now_s):
         """Apply one fact of ingest."""
@@ -114,9 +116,11 @@ class Book:
                          history=1, push_state="none")
 
     def _status(self, fact, now_s):
-        # Ingest sets boot_seen_s with the first status of a boot. That counts even if
-        # the status is retained or late, because the next one no longer shows it.
-        if db.device(self._conn, self._label)["boot_seen_s"] == now_s:
+        # Ingest has already stored this status, so compare with the boot seen before it.
+        # A retained or late status counts too: the next one no longer shows the change.
+        # The first status ever is not a restart.
+        before, self._boot = self._boot, self._stored_boot()
+        if before[0] is not None and self._boot != before:
             self._hold(now_s)
         if fact.late or fact.retained:  # A7
             return
@@ -156,6 +160,11 @@ class Book:
         self._conn.execute(
             "UPDATE alarm SET hold_until_s = ? WHERE label = ? AND origin = 'device' "
             "AND cleared_s IS NULL", (now_s + HOLD_S, self._label))
+
+    def _stored_boot(self):
+        """Return the counter_id and boot of the stored status; None before the first."""
+        device = db.device(self._conn, self._label)
+        return device["counter_id"], device["boot"]
 
     def _stored_time(self, record):
         """Return the time of an event, or the one ingest computed, or None."""

@@ -284,6 +284,22 @@ class HoldTest(Case):  # A6
                 self.status(T + 910, boot=BOOT + 1, uptime_s=905)
                 self.check({"cleared_s": T + 910})
 
+    def test_first_status_ever_is_not_a_restart(self):
+        Case.setUp(self)
+        self.raised(T)
+        self.status(T + 10)
+        self.check({"cleared_s": T + 10, "cleared_by": "status"})
+
+    def test_restart_is_found_after_the_service_restarts(self):
+        self.book = alarmbook.Book(self.conn, "demo1", T + 5)
+        self.status(T + 10, boot=BOOT + 1, uptime_s=5)
+        self.check({"cleared_s": None, "hold_until_s": T + 910})
+
+    def test_status_with_another_counter(self):
+        system = dict(STATUS["system"], counter_id=7)
+        self.status(T + 10, boot=1, uptime_s=5, system=system)
+        self.check({"cleared_s": None, "hold_until_s": T + 910})
+
     def test_clear_event_closes_a_held_instance(self):
         self.booted(T + 10)
         self.cleared(T + 20, 20)
