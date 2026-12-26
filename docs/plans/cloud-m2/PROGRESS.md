@@ -7,7 +7,7 @@ Current wave: complete (6 of 6)   Max parallel: 3
 
 ## Next step
 
-D-6, D-7, D-11 fixed and reviewed. Running the second (last) full-suite pass.
+Build and alerting fixes complete. Owner: ask for a PR when wanted; go-live from docs/DEPLOY.md.
 
 ## Slices
 
@@ -37,8 +37,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 ## Integration
 
 - [x] All slices merged
-- [x] Deferred items applied (open on purpose: D-2, D-4, D-5, D-6, D-7, D-10, D-11, D-12, D-13, D-14; resolved: D-1, D-3, D-8, D-9, D-15, D-16)
-- [x] Full suite run: SHA fe83435 result 616 of 616 (Python 3.13, one run, no skips); secret guard scan clean
+- [x] Deferred items applied (open on purpose: D-2, D-4, D-5, D-10, D-12, D-13, D-14, D-17; resolved: D-1, D-3, D-6, D-7, D-8, D-9, D-11, D-15, D-16)
+- [x] Full suite run: SHA e0b5ae7 result 636 of 636 (second run, after the alerting fixes; first: fe83435, 616 of 616) (Python 3.13, no skips); secret guard scan clean
 - [ ] PR opened or updated (only when the owner asks)
 
 ## Deferred
@@ -49,7 +49,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 - D-3 (S4 review): after a counter restart, a `config` that arrives before the `status` with the new `counter_id` is lost (possible with retained delivery on subscribe). S13 or final integration: handle retained `status` before retained `config`, or wait for the next `config`
 
-- D-4 (S7, A3 as written): if an alarm raised, cleared and raised again inside one outage and is open at reconnect, its start time and value come from the first raise; no extra or missing alert
+- D-4 (S7, A3): likely resolved by the D-6 rework (a clear from before the start undoes the A3 change); not separately confirmed
 
 - D-5 (S9 review): a `not_sent` `in_live` can turn `applied` if an earlier live session is still streaming; request history only, no effect on the trailer. Left as is
 
@@ -81,6 +81,7 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 
 ## Integrator log
 
+- INT-3: second full suite at e0b5ae7, 636 of 636, no fixes
 - INT-2: final full suite, 616 of 616, no fixes
 - INT-1: resolved, merged 263dae4 (47 targeted tests on 3.13 and 3.9). Integration notes all met except Final (not yet run). `serve --clock data` memory about 38 MB (web only). Six views load at 360 px and 1,280 px with no console error or horizontal scroll; forms and buttons not clicked. Added favicon, fixed word breaking. `requirements.txt` pins ranges, not exact versions
 
