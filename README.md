@@ -2,7 +2,7 @@
 
 Monitoring and control for the SEM trailer battery and power system.
 
-Status: M1 (telemetry format and trailer simulator) is built. No firmware or cloud code yet.
+Status: M1 (telemetry format and trailer simulator) is built. The M2 cloud software is built and tested on simulated data. Nothing is deployed; go-live is the owner's step. No firmware yet.
 
 | Document | Contents |
 |---|---|
@@ -15,7 +15,8 @@ Status: M1 (telemetry format and trailer simulator) is built. No firmware or clo
 | [SOURCES.md](docs/SOURCES.md) | References |
 | [TELEMETRY_PLAN.md](docs/TELEMETRY_PLAN.md) | Design of the telemetry format and trailer simulator |
 | [plans/telemetry-m1/](docs/plans/telemetry-m1/) | Implementation plan and progress for that design |
-| [plans/cloud-m2/](docs/plans/cloud-m2/) | Plan for the cloud service, dashboard, and alerts (M2). Decisions answered; not started |
+| [plans/cloud-m2/](docs/plans/cloud-m2/) | Plan and progress for the cloud service, dashboard, and alerts (M2) |
+| [DEPLOY.md](docs/DEPLOY.md) | Runbook for the owner: server setup, certificates, alerts, backup, and go-live checks |
 
 After cloning, enable the secret-scanning git hooks (requires Python 3.9+):
 

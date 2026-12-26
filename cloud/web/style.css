@@ -1,0 +1,116 @@
+:root {
+  color-scheme: light dark;
+  --page: #f3f4f6;
+  --panel: #ffffff;
+  --text: #1a1d21;
+  --muted: #5b6470;
+  --line: #d3d8de;
+  --accent: #0b62b0;
+  --on-accent: #ffffff;
+  --warning: #8a5300;
+  --critical: #b3201b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #14171a;
+    --panel: #1f2428;
+    --text: #e7eaed;
+    --muted: #a2abb5;
+    --line: #3a4148;
+    --accent: #78b7f2;
+    --on-accent: #14171a;
+    --warning: #f0b35a;
+    --critical: #ff8f88;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0 auto;
+  max-width: 64rem;
+  padding: 0.75rem;
+  background: var(--page);
+  color: var(--text);
+  font: 1rem/1.4 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+h1 { margin: 0; font-size: 1.25rem; }
+h2 { margin: 1.25rem 0 0.5rem; font-size: 1.05rem; }
+h3 { margin: 0.75rem 0 0.25rem; font-size: 1rem; }
+p { margin: 0.25rem 0; }
+a { color: var(--accent); }
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+}
+
+nav a {
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.4rem;
+  text-decoration: none;
+}
+
+nav a[aria-current] { background: var(--accent); color: var(--on-accent); }
+
+.muted { color: var(--muted); font-size: 0.875rem; }
+.warning { color: var(--warning); }
+.critical { color: var(--critical); }
+
+.panel, .tile, .banner {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.panel, .banner { margin: 0.5rem 0; }
+.banner { border-left: 0.3rem solid currentColor; font-weight: 600; }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+  gap: 0.5rem;
+}
+
+.tile .figure { font-size: 1.35rem; font-weight: 600; }
+
+table { width: 100%; border-collapse: collapse; background: var(--panel); }
+th, td {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word; /* a column is as wide as its longest word */
+}
+th { font-weight: 600; }
+
+button, input, select {
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+button { border-color: var(--accent); color: var(--accent); cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+label { display: block; margin: 0.5rem 0; }
+canvas { display: block; width: 100%; }

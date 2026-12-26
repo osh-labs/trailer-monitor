@@ -1,10 +1,10 @@
 # PLAN: cloud service, dashboard, and alerts (M2)
 
-Status: revision 2, 2026-12-26. Not started. The owner accepted every recommendation in decisions D1 to D12 on 2026-12-26 (section 3). No code is written until the owner asks for the build to start.
+Status: revision 2, 2026-12-26. Build requested by the owner; see PROGRESS.md for state. The owner accepted every recommendation in decisions D1 to D12 on 2026-12-26 (section 3).
 
 - Scope source: [MONITORING.md](../../MONITORING.md) sections 7, 8, 10, and 12; [PRD.md](../../PRD.md) ALM-4 to ALM-6, ALM-8, CLD-1 to CLD-5, TEL-1, TEL-3, TEL-4; [TELEMETRY_PLAN.md](../../TELEMETRY_PLAN.md) sections 5, 6, 7, and 10, called TP below.
 - Message reference: [TELEMETRY.md](../../TELEMETRY.md). Code: `telemetry/` and `sim/` from M1.
-- Integration branch: set by the planner when the owner asks for the build. Base: `main`.
+- Integration branch: `claude/inspiring-curie-7261wx`. Base: `main`.
 - Progress: [PROGRESS.md](PROGRESS.md).
 - This file holds both the design (sections 4 to 9) and the slices (section 11). There is no separate design document.
 
@@ -96,7 +96,7 @@ SQLite, WAL mode. Numbers are the scaled integers of the M1 record form: `batter
 
 | Table | Columns |
 |---|---|
-| `meta` | `name` TEXT primary key, `value` TEXT. Holds `schema` |
+| `meta` | `name` TEXT primary key, `value` TEXT. Holds `schema`. Holds `alarm_start_<id>` (`counter_id`, `boot`, `uptime_s`, `raised_s`) for each open device instance, deleted when it closes; `push_sends` for the hourly send limit |
 | `device` | `label` TEXT primary key, `counter_id`, `boot`, `uptime_s`, `mode` TEXT, `last_seen_s`, `status_text` TEXT, `status_time_s`, `status_received_s`, `config_text` TEXT, `config_received_s`, `boot_seen_s` |
 | `boot_ref` | `label`, `counter_id`, `boot`, `time_s`, `uptime_s`; primary key (`label`, `counter_id`, `boot`). One certain time per boot |
 | `minute` | `label`, `counter_id`, `boot`, `seq`, `time_s` (may be NULL), `placed` (1 if `time_s` was computed), `time_uncertain`, `uptime_s`, `window_s`, `mode` TEXT, `source` TEXT (`live` or `backfill`), `received_s`, the registry columns below, `alarms` TEXT (names, sorted, joined by commas), `not_valid` TEXT (JSON); primary key (`label`, `counter_id`, `boot`, `seq`); index (`label`, `time_s`) |
@@ -147,9 +147,9 @@ An instance is one row of `alarm`. "Open" means `cleared_s` is NULL. There is at
 | # | Rule |
 |---|---|
 | A1 | Live `alarm_raised`, new, not late: if no instance of that name is open, open one (`opened_by` `event`). `push_state` is `pending` for `warning` and `critical`, `none` for `information` |
-| A2 | Live `alarm_cleared`, new: close the open instance of that name (`cleared_by` `event`, `cleared_s` = the event time, or `now_s` if the time is None) |
+| A2 | Live `alarm_cleared`, late or not, new: close the open instance of that name (`cleared_by` `event`, `cleared_s` = the event time, or `now_s` if the time is None), unless its (`boot`, `uptime_s`) is before the instance's start: the opening raise event, or the opening status's `uptime_s` - `active_s`. Times are not compared; after a `counter_id` change it always closes. If the clear's time is certain and before `raised_s`, `raised_s` becomes t - `active_s`. A clear that closes nothing is kept as history by A4 (b) and (c), and never notifies; if a status-closed instance spans it, a current clear changes nothing and a late one follows A4 (a) (amended 2026-12-26) |
 | A3 | `alarm_raised` from backfill, or late: never opens and never notifies. If an open instance of that name has `opened_by` `status` and a later `raised_s`, set its `raised_s`, `value`, and `threshold` from the event |
-| A4 | `alarm_cleared` at time t from backfill, or late, with r = t - `active_s`: (a) if an instance of that name has `cleared_by` `status` and `raised_s` <= t <= `cleared_s`, set `cleared_s` = t and `cleared_by` `backfill`. (b) Otherwise, if a closed instance of that name has `raised_s` within 120 s of r, do nothing. (c) Otherwise insert a closed instance with `history` 1, `opened_by` and `cleared_by` `backfill`, `push_state` `none`. Backfill never closes an open instance |
+| A4 | `alarm_cleared` at time t from backfill, or late, with r = t - `active_s`: (a) if an instance of that name has `cleared_by` `status` and `raised_s` <= t <= `cleared_s`, set `cleared_s` = t and `cleared_by` `backfill`. (b) Otherwise, if a closed instance of that name has `raised_s` within 120 s of r, do nothing. (c) Otherwise insert a closed instance with `history` 1, `opened_by` and `cleared_by` `backfill`, `push_state` `none`. Backfill never closes an open instance. A live or backfilled clear from before the open instance's start undoes an A3 change: `raised_s` returns to the reported start, and `value`, `threshold`, and `fault_code` become NULL (amended 2026-12-26) |
 | A5 | `status`, live, not late, not retained, and the newest by I9: for each alarm it lists with no open instance, open one (`opened_by` `status`, `raised_s` = status time - `active_s`, level from the status), with `push_state` as in A1. For each open `device` instance it does not list, close it (`cleared_by` `status`), unless A6 holds it |
 | A6 | Restart hold: a live `boot` event, or a `status` with a higher `boot` than `device.boot`, sets `hold_until_s = now_s + 900` on every open `device` instance. Until then A5 does not close it. A2 still closes it |
 | A7 | A `status` that is late or retained updates the snapshot (I9) and does nothing under A5 |
@@ -171,8 +171,8 @@ Only instances with `history` 0 and level `warning` or `critical` are handled.
 | P6 | `repeat` and the instance is acknowledged on the dashboard: cancel the receipt. State `acked`. An acknowledged `sent` instance never reaches P3 |
 | P7 | `pending` and already closed: send one message at priority 0 that says raised and cleared. State `sent` |
 | P8 | When an instance that reached `sent`, `repeat`, or `acked` closes, send one message at priority -1 that says cleared (D6) |
-| P9 | Pushover settings missing: state `not_configured`, nothing sent. The dashboard shows a notice |
-| P10 | Network error or a 5xx answer: try again after 10, 30, and 60 s, then every 300 s. A 4xx answer: state `failed`, with the answer's error words in `push_note` |
+| P9 | Pushover settings missing: state `not_configured`, nothing sent. The dashboard shows a notice. When the service next starts with settings, still-open, unacknowledged alarms in `not_configured` are queued again (amended 2026-12-26) |
+| P10 | Network error or a 5xx answer: try again after 10, 30, and 60 s, then every 300 s. A 429 answer (quota): try again every 3,600 s while the alarm is open and unacknowledged. Any other 4xx answer: state `failed`, with the answer's error words in `push_note`. When the service next starts, still-open, unacknowledged `failed` alarms are queued again; one with a message already accepted returns to `sent` or `repeat`, so that message is not repeated (amended 2026-12-26) |
 | P11 | At most 30 sends in any 3,600 s. Further sends wait |
 | P12 | Text: title "Trailer: <alarm name in words> (<level>)"; body with the value, the threshold, their unit from the registry, and the UTC time. No device label, no location |
 

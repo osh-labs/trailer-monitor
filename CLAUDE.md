@@ -25,7 +25,7 @@ Treat everything committed, pushed, or posted here as permanently public: code, 
 ## Project rules
 
 - Decisions in `docs/VISION.md` under "Fixed constraints" are settled. Do not change them without the user's approval.
-- M1 (telemetry format and trailer simulator) is built. M2 (cloud) is planned in `docs/plans/cloud-m2/PLAN.md` and not started; later milestones are in planning. Do not write project code for them until the user asks.
+- M1 (telemetry format and trailer simulator) is built. M2 (cloud software) is built from `docs/plans/cloud-m2/PLAN.md` and not deployed; later milestones are in planning. Do not write project code for them until the user asks.
 
 ## Multi-agent workflow
 

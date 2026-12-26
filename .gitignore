@@ -20,3 +20,9 @@ out/
 
 # Snapshot written by the checkpoint hook
 .claude/checkpoint.txt
+
+# Cloud service database and backups
+*.db
+*.db-wal
+*.db-shm
+backups/

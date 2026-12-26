@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly trailer monitor backup
+
+[Timer]
+OnCalendar=*-*-* 08:30:00 UTC
+RandomizedDelaySec=10min
+# Run at the next start if the server was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
