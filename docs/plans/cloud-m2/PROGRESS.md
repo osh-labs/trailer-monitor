@@ -18,7 +18,7 @@ Wait for S4 and S11 and the reviews of S5, S6, S15. When S4 merges: dispatch S7,
 | S3 | Login check and roles | 1 | opus | R2 | verified | claude/inspiring-curie-7261wx--S3 (local) | 58d8127 | 58d8127 | pass | Contract: test_cloud_auth. R2 ok. S13: give `Access` the real clock, also with `serve --clock data` |
 | S4 | Ingest | 2 | opus | R2 | dispatched | | | | | Contract: test_cloud_ingest |
 | S5 | Broker connection of the service | 2 | opus | R1 | merged | claude/inspiring-curie-7261wx--S5 (local) | ceb6910 | ceb6910 | pass | R2 running (raised: 494 lines). S13: `start()` raises `MqttError` if the first connect fails; retry it |
-| S6 | Web core | 2 | opus | R2 | merged | claude/inspiring-curie-7261wx--S6 (local) | 5a167a7 | 5a167a7 | pass | Contract: test_cloud_web. R2 running. S13: `web.serve` returns a bound server; call `serve_forever()`. S8/S9: `<id>` arrives as int. S12: every POST sends a JSON object |
+| S6 | Web core | 2 | opus | R2 | verified | claude/inspiring-curie-7261wx--S6 (local) | 5a167a7 | 5a167a7 | pass | Contract: test_cloud_web. R2 ok. S17: exercise `serve` over a loopback socket is not covered yet. S13: `web.serve` returns a bound server; call `serve_forever()`. S8/S9: `<id>` arrives as int. S12: every POST sends a JSON object |
 | S7 | Alarm book | 3 | opus | R2 | todo | | | | | Contract: test_cloud_alarmbook |
 | S8 | Read side | 3 | opus | R1 | todo | | | | | Contract: test_cloud_api_read |
 | S9 | Requests to the trailer | 3 | opus | R2 | todo | | | | | Contract: test_cloud_api_write |
