@@ -2,7 +2,7 @@
 
 Monitoring and control for the SEM trailer battery and power system.
 
-Status: M1 (telemetry format and trailer simulator) is built. The M2 cloud software is built and tested on simulated data on a branch. Nothing is deployed; go-live is the owner's step. No firmware yet.
+Status: M1 (telemetry format and trailer simulator) is built. The M2 cloud software is built and tested on simulated data. Nothing is deployed; go-live is the owner's step. No firmware yet.
 
 | Document | Contents |
 |---|---|

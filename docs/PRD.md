@@ -1,6 +1,6 @@
 # Product Requirements
 
-Status: draft 6, 2026-12-26. All owner decisions are recorded (section 1) and the design documents match. M1 (telemetry format and trailer simulator) is built. The M2 cloud software is built and tested on simulated data on a branch. Nothing is deployed, and no release is accepted.
+Status: draft 6, 2026-12-26. All owner decisions are recorded (section 1) and the design documents match. M1 (telemetry format and trailer simulator) is built. The M2 cloud software is built and tested on simulated data. Nothing is deployed, and no release is accepted.
 
 This document states what the product must do and how each release is accepted. It does not repeat the designs. Each requirement names the document that holds the detail.
 
@@ -229,7 +229,7 @@ Software steps M1 to M4 need no Victron hardware and no trailer access.
 |---|---|---|
 | Survey | Trailer facts in DECISIONS 3 | Owner's time at the trailer |
 | M1 | Message format and trailer simulator. Planned: 14 slices in [plans/telemetry-m1/PLAN.md](plans/telemetry-m1/PLAN.md) | Owner's go-ahead |
-| M2 | Cloud: broker, storage, dashboard, offline alert, with simulated data. Built and tested on simulated data on a branch; not deployed. 18 slices in [plans/cloud-m2/PLAN.md](plans/cloud-m2/PLAN.md) | Go-live is the owner's: server, domain, Cloudflare and Pushover accounts, Pushover license ([DEPLOY.md](DEPLOY.md)) |
+| M2 | Cloud: broker, storage, dashboard, offline alert, with simulated data. Built and tested on simulated data; not deployed. 18 slices in [plans/cloud-m2/PLAN.md](plans/cloud-m2/PLAN.md) | Go-live is the owner's: server, domain, Cloudflare and Pushover accounts, Pushover license ([DEPLOY.md](DEPLOY.md)) |
 | M3 | Firmware: snapshot, calculations, alarms, screen, with simulated devices | M1 |
 | M4 | Firmware link and outage buffer | M2, M3 |
 | M5 | SmartShunt and Orion on the bench | Hardware; a tagged release of the VE.Direct library with SmartShunt and Orion XS support. That work is on an unmerged branch and is not yet tested on hardware |
