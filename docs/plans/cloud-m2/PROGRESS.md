@@ -24,7 +24,7 @@ Wait for S14 and the S12 and S16 reviews. Then S18, then final integration (incl
 | S9 | Requests to the trailer | 3 | opus | R2 | verified | claude/inspiring-curie-7261wx--S9 (local) | 164ffdf | 164ffdf | pass | Contract: test_cloud_api_write. R2 ok. S14: refused thresholds are 422 `bad_thresholds` with `problems` |
 | S10 | Alerts | 4 | opus | R2 | verified | claude/inspiring-curie-7261wx--S10 (local) | 89b100f | 89b100f | pass | R2 ok; silent-alarm defect fixed, 89b100f (resend can lag up to 300 s if receipt reads were already failing). S8/S12: `push_note` "cleared message sent" is not an error |
 | S11 | Event reports and energy | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S11 (local) | aa17617 | aa17617 | pass | Contract: test_cloud_api_reports. R2 ok (raised: 546 lines). S14: `/api/energy` returns `days` (oldest first; `day`, `start_s`, totals, `estimated`) and `decimals`; `tz_min` = minus JS `getTimezoneOffset()`; bad report name is 422 `bad_name` |
-| S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | merged | claude/inspiring-curie-7261wx--S12 (local) | a96015e | a96015e | pass | Contract: test_cloud_static. R2 running (raised: 933 lines). Phone width not checked in a browser: check at final integration |
+| S12 | Dashboard shell; Now, Alarms, Health views | 4 | opus | R1 | verified | claude/inspiring-curie-7261wx--S12 (local) | a96015e | a96015e | pass | Contract: test_cloud_static. R2 ok (raised: 933 lines). Phone width not checked in a browser: check at final integration |
 | S13 | Service and command line | 5 | opus | R2 | verified | claude/inspiring-curie-7261wx--S13 (local) | ebdba3d | ebdba3d | pass | Contract: test_cloud_service. R2 ok; D-1, D-3, D-8, D-9 resolved. `serve --clock data` is web only; `serve` without a broker host starts and shows `broker_down` |
 | S14 | Dashboard: Trends, Settings, Reports views | 5 | opus | R1 | dispatched | | | | | |
 | S15 | Backup | 5 | sonnet | R1 | verified | claude/inspiring-curie-7261wx--S15 (local) | 1e27890 | 1e27890 | pass | R1 ok |
@@ -70,6 +70,8 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - D-14 (S13 review): `replay` into a database with real pending alarms marks them `not_configured` (final); use a separate database. Also `service.run` has no test for SIGTERM or `--clock data`; `Ingest._live` is not rolled back if `observe` fails (display only)
 
 - D-15 (S16 review, apply at final integration): docs/DEPLOY.md section 6 should say to delete the account-level file that `cloudflared tunnel login` leaves on the server, after setup [verify against Cloudflare docs]
+
+- D-16 (S12 review, send to S12 after S14 merges): (a) `/api/now` is polled only in the Now view, section 7 says the page polls it, so other views show no offline state; (b) AC source and time to full come from a status up to 20 min old under a "live values" note; (c) test_cloud_static misses some unsafe DOM calls, import/export mismatches, inline code in other HTML, and any rendering check of "unknown"
 
 ## Blocked
 
