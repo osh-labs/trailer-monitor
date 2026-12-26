@@ -1,6 +1,6 @@
 # Product Requirements
 
-Status: draft 5, 2026-12-26. All owner decisions are recorded (section 1) and the design documents match. Nothing here is built.
+Status: draft 6, 2026-12-26. All owner decisions are recorded (section 1) and the design documents match. Nothing here is built.
 
 This document states what the product must do and how each release is accepted. It does not repeat the designs. Each requirement names the document that holds the detail.
 
@@ -105,7 +105,7 @@ These come from the fixed constraints. They are not open for change in this docu
 | MON-6 | Sample each second. Report average, minimum, and maximum each minute (each 5 minutes in storage mode), a full status every 5 minutes and on every change, and a 5 s live view while someone watches the dashboard | D | TELEMETRY_PLAN 5 |
 | MON-7 | During a link outage, keep records and events on the controller for about 11 days (about 56 days in storage mode). Send them after the link returns. The cloud keeps no duplicates | D | TELEMETRY_PLAN 9 |
 | MON-8 | Energy totals and the operating mode survive a restart | D | TELEMETRY_PLAN 7 |
-| MON-9 | The operating mode is set at the StamPLC or from the dashboard. In release 1 it changes reporting and alarms only | D | TELEMETRY_PLAN 7 |
+| MON-9 | The operating mode is set at the StamPLC or from the dashboard. In release 1 it changes reporting, alarms, and which local charger rule applies (CHG-2). It is not a power command (TEL-3) | D | TELEMETRY_PLAN 7 |
 | MON-10 | Record the data needed to detect a disconnected battery pack (voltage against SOC and load). No alarm in release 1 (Q7) | D | MONITORING 3 |
 
 ### 5.3 Alarms and alerts (release 1)

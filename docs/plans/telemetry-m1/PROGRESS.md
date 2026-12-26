@@ -57,3 +57,4 @@ Status: todo, dispatched, merged, verified, blocked. Tests: pass, fail, or blank
 - 2026-12-25 D6: mode set at the StamPLC or from the dashboard (third inbound message). D7: events buffered. D8: `stale` state. D9: live samples at QoS 0 (owner)
 - 2026-12-25 D10: `counter_id`. D11: third-party packages allowed. D12: alarm starting values accepted; CLAUDE.md and MONITORING sections 5 and 8 edited. D13: Notecard rules kept (owner)
 - 2026-12-25 About 11 days of outage buffer accepted (1.5 MiB at 96 bytes); MONITORING sections 1, 6, and 9 edited (owner)
+- 2026-12-26 Revision 5, aligned with PRD.md: S3 models the charger relay and the inverter-fed supply; S10 gains a controller hook; S1 and S8 gain SOC floors and bank capacity for runtime. No message changes (planner, approved by owner)

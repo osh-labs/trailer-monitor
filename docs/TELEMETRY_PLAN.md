@@ -1,10 +1,10 @@
 # Telemetry Format and Simulator Plan (step M1)
 
-Status: revision 4. The owner answered every decision on 2026-12-25 (section 14). Nothing here is built. No code is written until the owner asks for the build to start.
+Status: revision 5. The owner answered every decision on 2026-12-25 (section 14). Nothing here is built. No code is written until the owner asks for the build to start.
 
 Labels: [A] assumption, [P] proposal not yet confirmed, [V] needs verification on the hardware or in the vendor manual. Items in section 14 are decided. Other details in sections 4 to 12 are [P].
 
-Revision 2 replaced the binary encoding of revision 1 with readable JSON, at the owner's request. Revision 3 added four format rules so the same messages can travel through a Blues Notecard later (section 16). Revision 4 records the owner's decisions: a 96-byte outage record, a third inbound message that sets the mode, and third-party packages allowed. Earlier revisions are in git history.
+Revision 2 replaced the binary encoding of revision 1 with readable JSON, at the owner's request. Revision 3 added four format rules so the same messages can travel through a Blues Notecard later (section 16). Revision 4 records the owner's decisions: a 96-byte outage record, a third inbound message that sets the mode, and third-party packages allowed. Revision 5 (2026-12-26) aligns the plan with [PRD.md](PRD.md): the simulated plant gains the charger relay and a controller hook, and runtime gets its SOC floor. No message, name, or byte count changes. Earlier revisions are in git history.
 
 ## 1. Summary
 
@@ -48,7 +48,7 @@ None of these is resolved here. Each has a proposal that the rest of this plan u
 | C4 | MONITORING section 5 calls for one-minute records and a 5-minute storage interval. The record length in storage is not stated | Decided: in storage, one record covers 300 s. Each record carries its window length |
 | C5 | MONITORING section 1 gives the StamPLC "about 2 weeks" of history. Section 6 keeps one hour in RAM and writes flash "only during outages" | Flash is written only during outages. "2 weeks" was the buffer capacity; with the 96-byte record it is about 11 days in 1.5 MiB, accepted by the owner. MONITORING sections 1 and 6 are updated |
 | C6 | MONITORING section 6 buffers one-minute records. It does not say what happens to alarm and state-change events raised during an outage | Decided: events use the same buffer |
-| C7 | The storage top-up cycle needs the charger relay, which was planned for phase 3 | Resolved after revision 4 (2026-12-25): the relay is installed in phase 2 and switched by local rules (CONTROL section 9). The M1 simulator still scripts the supply switch, because the rules are firmware logic (M3). The season target is a local setting, reported in the `config` message |
+| C7 | The storage top-up cycle needs the charger relay, which was planned for phase 3 | Resolved after revision 4 (2026-12-25): the relay is installed in phase 2 and switched by local rules (CONTROL section 9). The M1 simulator scripts the charger relay, because the rules are firmware logic (M3). The plant and runner are built so that M3 can run the rules against them (section 13). The season target is a local setting, reported in the `config` message |
 | C8 | MONITORING section 7 says every alarm needs a delay and a clear level. Battery cold, battery hot, and enclosure hot have no delay; several have no clear level | Decided: 60 s delay, and the clear levels in section 8, as starting values |
 | C9 | HARDWARE section 6 says to pin a tagged library release. MONITORING section 2 describes the three field states as existing. They exist only on the unmerged branch in section 2 | No action in M1. M5 depends on a release |
 | C10 | The total-load formula in MONITORING section 4 needs three devices. Its result when one is lost or not installed is not defined | Not installed counts as 0 A. Lost makes the load unavailable |
@@ -289,8 +289,8 @@ The phase 2 charger relay needs a relay state and a change event with a reason. 
 | `ac_on` | inputs | AC circuit energized | | `true`, `false` | L | Yes | Yes |
 | `inverter_cmd` | inputs | Inverter commanded | | `true`, `false` | L | Yes | Yes |
 | `load_a` | derived | Solar + Orion output - shunt | 2 | -10 to 400 | A | Yes | avg, min, max |
-| `runtime_15_min` | derived | Runtime at the 15 min load | 0 | -1 = not discharging; 0 to 65,535 | | Yes | |
-| `runtime_60_min` | derived | Runtime at the 60 min load | 0 | Same | | | |
+| `runtime_15_min` | derived | Runtime at the 15 min average load, down to the SOC floor | 0 | -1 = no load; 0 to 65,535 | | Yes | |
+| `runtime_60_min` | derived | Runtime at the 60 min average load, down to the SOC floor | 0 | Same | | | |
 | `time_to_full_min` | derived | Time to full | 0 | -1 = not charging; 0 to 65,535 | | | |
 | `ac_source` | derived | `shore`, `inverter`, `none`, `unknown` | | | | | |
 | `solar_wh`, `orion_wh`, `load_wh` | totals | Lifetime energy | 0 | 0 to 4.2e9 | | | |
@@ -298,6 +298,7 @@ The phase 2 charger relay needs a relay state and a change event with a reason. 
 - Every field is in `status`.
 - The SRNE's own SOC is not a field. The SmartShunt is the only SOC source.
 - Power for the Orion output, solar charge, and load is voltage times current, computed by the reader.
+- Runtime (PRD MON-5) = (`soc_pct` - SOC floor of the mode) x bank capacity / average `load_a` over the last 15 or 60 minutes. It is 0 at or below the floor, and not valid when SOC or load is not valid. SOC floors [P]: 20% in every mode, 10% in emergency mode, from CONTROL section 4. Bank capacity is a device setting, 500 Ah. Both are in the registry, not in the messages.
 
 ### Alarms
 
@@ -362,7 +363,7 @@ Little-endian. Voltages in mV, currents in 10 mA, power in W, SOC in 0.1%, tempe
 | 64 | 20 | `pv_w` avg, min, max (u16); `solar_a` avg (i16); `plc_v` avg, min, max (u16); `load_a` avg, min, max (i16) |
 | 84 | 12 | Reserved (10 bytes), CRC-16 (2 bytes) |
 
-A value with no valid sample holds an "all ones" no-data pattern, never 0. An event uses the same 96-byte record with a different layout number. A later firmware can change this layout without touching the cloud, because only JSON is sent. The 10 reserved bytes leave room for phase 3 relay, arm, and heater states.
+A value with no valid sample holds an "all ones" no-data pattern, never 0. An event uses the same 96-byte record with a different layout number. A later firmware can change this layout without touching the cloud, because only JSON is sent. The 10 reserved bytes leave room for the phase 2 charger relay state and the phase 3 arm and heater states.
 
 ## 10. Versioning rules
 
@@ -439,7 +440,7 @@ Shown indented for reading. Byte counts are for the message as sent, without whi
 }
 ```
 
-**`status`, 1,411 bytes.** Same moment. One active alarm. Two values never received.
+**`status`, 1,411 bytes.** Same moment. One active alarm. Two values never received. The load rose in the last minute, so the 15 and 60 min runtimes are longer than the present load alone would give.
 
 ```json
 {
@@ -587,7 +588,7 @@ The answer to that mode request is an `event` of 216 bytes with `"event_name": "
 
 | Layer | Does | Output |
 |---|---|---|
-| Plant | Bank of five packs (SOC, voltage from an SOC table and internal resistance, taper near full, cold-charge block), solar, Orion with a 32 A limit, 40 A supply, inverter, AC circuit, loads, temperatures | State each second |
+| Plant | Bank of five packs (SOC, voltage from an SOC table and internal resistance, taper near full, cold-charge block), solar, Orion with a 32 A limit, 40 A supply behind the 15 A switch and the charger relay, inverter, AC circuit, vehicle input, loads, temperatures | State each second |
 | Devices | What each reader would report each second: values at device resolution, state (never, valid, unavailable), frame timing, link loss | Sample set with state and age |
 | Twin | The firmware's reporting logic: snapshot, 1 s sampling, aggregates, derived values, device states, alarms, mode, energy totals that survive a restart, boot and sequence numbers, clock | Messages as records |
 | Link | LTE up or down, publish schedule, 30 s live limit, outage buffer with the reduced field set, overflow, backfill pacing, duplicate injection, inbound messages | (time, topic, JSON, QoS, retained) |
@@ -596,6 +597,7 @@ The answer to that mode request is an `event` of 216 bytes with `"event_name": "
 - **Repeatable:** one seeded generator, a virtual clock, and integer arithmetic only. No wall clock, no floating point, no library math functions. The same scenario and seed give the same bytes on any machine.
 - **Faster than real time:** `--speed max` runs as fast as the machine allows; `--speed N` paces at N times real time; `--speed 1 --start now` aligns with the wall clock for a live demonstration. Target: one simulated day in under 60 s [A].
 - **Two outputs:** messages for the cloud (M2), and the per-second device samples for the firmware logic (M3). M3 can replay the samples and compare its messages with the simulator's.
+- **Ready for the charger rules (PRD CHG-2 to CHG-6, built in M3):** the AC circuit is live from shore or from the running inverter, and the 40 A supply runs whenever that circuit is live with the 15 A switch and the charger relay both closed. The plant therefore shows the fault that the inverter rule prevents: a running inverter feeding the supply. The runner takes an optional controller, a function that reads the snapshot each second and sets the charger relay, so the rules can be tested closed-loop. M1 ships no rules; its scenarios script the relay.
 - **Language:** Python 3.9+. Third-party packages are allowed when pinned in `requirements.txt` (decided). The only one used so far is `paho-mqtt`, for the MQTT sink. Tests keep using `unittest`, because CLAUDE.md and the full-suite hook are built on it.
 - **Accelerated runs and the cloud:** message times are simulated times. M2 tests should replay files or inject a clock, not depend on arrival time.
 - **No real data:** scenarios use invented values. Solar is a generic daylight curve with no location. Broker address and credentials come from environment variables or a git-ignored file.
@@ -629,13 +631,13 @@ Commands: `python3 -m sim list`, `python3 -m sim run <scenario> [--seed N] [--sp
 
 ### Scenarios
 
-A scenario is a JSON timeline of actions: set mode locally, request a mode remotely, shore, supply switch, inverter, load, vehicle, ambient temperature, link up or down, restart, clock, device lost or not installed, shunt synchronized, pack offline, live request, thresholds, duplicate injection. Each scenario also lists the results its test checks.
+A scenario is a JSON timeline of actions: set mode locally, request a mode remotely, shore, supply switch, charger relay, inverter, load, vehicle, ambient temperature, link up or down, restart, clock, device lost or not installed, shunt synchronized, pack offline, live request, thresholds, duplicate injection. Each scenario also lists the results its test checks.
 
 | Scenario | Length | Exercises | Main checks |
 |---|---|---|---|
 | `normal_day` | 24 h | 60 s records, solar curve, light inverter load | 1,440 `minute`, 288 interval `status`, no alarms, sizes within the limit |
 | `event_load` | 8 h | 400 to 900 W load with peaks | `battery_low` raised once; `battery_a` minimum shows each peak; `runtime_short` raises and clears |
-| `storage_topup` | 4 days | Storage entered by a remote mode request; 300 s records; drift to 75%; scripted 32 A charge to 80% | `mode_changed` with source `remote`; `window_s` = 300; `status` at charge start and stop; totals never decrease |
+| `storage_topup` | 4 days | Storage entered by a remote mode request; 300 s records; drift to 75%; 32 A charge to 80% by a scripted charger relay | `mode_changed` with source `remote`; `window_s` = 300; `orion_out_a` near 32 A during the charge and 0 outside it; totals never decrease |
 | `shore_loss` | 2 h | AC lost in storage, then in event mode | `shore_lost` after 60 s in storage; none in event mode; clear on return |
 | `lte_outage_backfill` | 6 h, 3 h down; 16-day variant | Buffering, reconnect order, pacing, duplicates, overflow | Old records only on the backfill topics; no live event for the alarm that came and went; still-active alarm in the connect `status`; sequence complete; `buffer_overflow` in the variant |
 | `restart` | 2 h | Watchdog restart mid-run | `boot` + 1, `seq` from 1, totals continue, `boot` event, no device-lost alarm |
@@ -645,7 +647,7 @@ A scenario is a JSON timeline of actions: set mode locally, request a mode remot
 | `pack_offline` | 8 h | One pack disconnects under load | Larger voltage drop for the same current; shunt SOC stays optimistic. Data for designing `pack_offline`; no alarm asserted |
 | `cold_battery` | 24 h | Bank cools to -5 °C with shore present | `battery_cold` raise and clear; charge current zero below 0 °C and back above 5 °C |
 
-`storage_topup` shows the storage band that the charger rules will hold from phase 2 (finding C7). In M1 the charge is scripted; M3 replaces the script with the rules.
+`storage_topup` shows the storage band that the charger rules will hold from phase 2 (finding C7). In M1 the relay is scripted; M3 replaces the script with the rules through the runner's controller. M1 has no relay event, so nothing marks the start and stop of the charge except the Orion values; the relay state and event come with the rules in M3 (section 7).
 
 ### Build slices
 
@@ -655,14 +657,14 @@ Full definitions, interfaces, and acceptance commands are in [plans/telemetry-m1
 |---|---|---|---|---|
 | S1 | Registry and checker | 1 | `test_telemetry_registry` | Names unique; every table in sections 6 to 8 present; defaults inside accepted ranges |
 | S2 | Project layout | 1 | None (docs) | README links the plan; `out/` is ignored; `requirements.txt` exists |
-| S3 | Plant model | 1 | `test_sim_model` | Charge is conserved; SOC stays in range; same seed gives the same states |
+| S3 | Plant model | 1 | `test_sim_model` | Charge is conserved; SOC stays in range; same seed gives the same states; the charger relay and the inverter-fed supply behave as in the wiring |
 | S4 | Message builder and golden examples | 2 | `test_telemetry_messages` | The section 12 examples give the stated text and byte counts; unknown names ignored; a value that is not valid is `null` |
 | S5 | Device fronts | 2 | `test_sim_devices` | States and ages follow the library's rules; faults inject and clear |
 | S6 | Alarm engine | 2 | `test_sim_alarms` | Each alarm raises and clears at the table's levels and delays; a value that is not valid freezes it |
 | S7 | Telemetry tools and reference doc | 3 | `test_telemetry_cli` | `sizes` prints section 11; `docs/TELEMETRY.md` matches the registry |
 | S8 | Twin: sampling, aggregates, totals, clock | 3 | `test_sim_twin` | Avg, min, max, and coverage correct on a known input; totals survive a restart |
 | S9 | Link, outage buffer, backfill | 3 | `test_sim_link` | Reconnect order; reduced field set; overflow drops the oldest; duplicates share (`boot`, `seq`) |
-| S10 | Scenario runner and file sink | 4 | `test_sim_runner` | Two runs with one seed give identical files; a day runs in under 60 s |
+| S10 | Scenario runner and file sink | 4 | `test_sim_runner` | Two runs with one seed give identical files; a day runs in under 60 s; a controller can switch the charger relay |
 | S11 | MQTT sink | 4 | `test_sim_mqtt_sink` | Topics, QoS, and retained flag correct against a fake client; no credentials in the repository |
 | S12 | Scenarios: day, event, storage, shore | 5 | `test_sim_scn_power` | Checks in the scenario table |
 | S13 | Scenarios: outage, restart, clock | 5 | `test_sim_scn_link` | Checks in the scenario table |
